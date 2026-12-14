@@ -15,8 +15,11 @@ let online = true;
 let queue = false;
 let done = false;
 let authMode = 'hosted';
+let accountHandle = '';
 let signInPath = '/auth/signin';
 let signOutPath = '/auth/signout';
+let lastSyncedAt = 0;
+let lastError = '';
 
 const cacheKey = () => 'afterhours-account-v1-' + user;
 
@@ -36,7 +39,9 @@ function readAuthHints(headers) {
   const mode = headers.get('x-auth-mode');
   const inUrl = headers.get('x-auth-signin');
   const outUrl = headers.get('x-auth-signout');
+  const handle = headers.get('x-auth-user');
   if (mode) authMode = mode;
+  if (handle) accountHandle = handle;
   if (inUrl && (inUrl.startsWith('/') || inUrl.startsWith('./'))) signInPath = inUrl;
   if (outUrl && (outUrl.startsWith('/') || outUrl.startsWith('./'))) signOutPath = outUrl;
 }
@@ -120,13 +125,16 @@ function sync() {
         stage = 'conflict';
         return;
       }
-      if (!r.ok) throw new Error('Sync failed');
+      if (!r.ok) throw new Error('HTTP ' + r.status);
       revision = (await r.json()).revision;
       serverEntries = draft;
+      lastSyncedAt = Date.now();
+      lastError = '';
       dirty = entries !== draft;
       stage = dirty ? 'pending' : 'synced';
-    } catch {
+    } catch (err) {
       stage = 'offline';
+      lastError = err?.message ? 'Sync deferred (' + err.message + ')' : 'Save server unreachable';
     } finally {
       flying = null;
       remember();
@@ -261,17 +269,59 @@ export function pickCareerBackup(onDone) {
   input.click();
 }
 
+export function careerStatus() {
+  const active = user ? entries : guestEntries();
+  return {
+    user,
+    accountHandle: accountHandle || (user ? user.slice(0, 8) : ''),
+    stage,
+    revision,
+    slotCount: Object.keys(active).length,
+    dirty,
+    conflict,
+    online,
+    authMode,
+    lastSyncedAt,
+    lastError,
+  };
+}
+
+export async function mergeGuestSaves(overwrite = false) {
+  const local = guestEntries();
+  const keys = Object.keys(local);
+  if (!keys.length) return {ok: false, count: 0, error: 'No browser guest saves found.'};
+  if (!user) return {ok: true, count: keys.length};
+  const next = {...entries};
+  let merged = 0;
+  for (const [k, v] of Object.entries(local)) {
+    if (overwrite || !next[k]) {next[k] = v; merged++;}
+  }
+  if (!merged) return {ok: true, count: 0};
+  if (!validSaves(next)) return {ok: false, count: 0, error: 'Merged saves exceed save size limit.'};
+  entries = next;
+  dirty = true;
+  remember();
+  await sync();
+  return {ok: true, count: merged};
+}
+
 export function renderCareerAccount(panel) {
   if (!panel) return;
   function render() {
     const text = document.createElement('p');
     text.setAttribute('role', 'status');
+    const slots = Object.keys(user ? entries : guestEntries()).length;
     const localNote = authMode === 'local' && user && stage === 'synced'
-      ? 'Local SQLite sync is on. Checkpoints persist across restarts.'
+      ? `XAMPP account synced (${accountHandle || 'local-player'} · Rev #${revision} · ${slots} ${slots === 1 ? 'save' : 'saves'}).`
       : null;
-    text.textContent = !online && !user
-      ? 'Account sync is unavailable here. Guest progress stays in this browser.'
-      : localNote ?? label[stage];
+    const hostedNote = user && stage === 'synced'
+      ? `Cloud account synced (Rev #${revision} · ${slots} ${slots === 1 ? 'save' : 'saves'}).`
+      : null;
+    const baseErr = !user && typeof location !== 'undefined' ? new URLSearchParams(location.search).get('auth_error') : '';
+    const errHint = baseErr === 'invalid_pin' ? 'Incorrect passcode for that local profile.' : baseErr === 'invalid_handle' ? 'Profile names must be 3–32 characters (letters, numbers, - or _).' : lastError;
+    text.textContent = errHint ? `${localNote ?? hostedNote ?? label[stage]} · ${errHint}` : !online && !user
+      ? `Account sync is offline. Guest saves stay in this browser (${slots} local).`
+      : localNote ?? hostedNote ?? label[stage];
     panel.replaceChildren(text);
     const link = (name, href) => {
       const a = document.createElement('a');
@@ -289,23 +339,48 @@ export function renderCareerAccount(panel) {
     };
     if (!user) {
       if (online) {
-        const signLabel = authMode === 'local' ? 'Enable local account sync' : 'Sign in to save online';
         const basePath = typeof location !== 'undefined' ? location.pathname : '/';
         const returnTarget = encodeURIComponent(basePath + '?mode=story');
         const joiner = signInPath.includes('?') ? '&' : '?';
-        link(signLabel, `${signInPath}${joiner}return_to=${returnTarget}`);
+        if (authMode === 'local') {
+          const row = document.createElement('form');
+          row.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap;margin:6px 0';
+          const inp = document.createElement('input');
+          inp.type = 'text';inp.placeholder = 'Profile name (3+ chars, e.g. amina)';inp.maxLength = 32;
+          inp.style.cssText = 'flex:1;min-width:130px;padding:7px 9px;border-radius:8px;border:1px solid #7d9f9d7d;background:#101a26;color:#f4e7cc;font:inherit';
+          const pin = document.createElement('input');
+          pin.type = 'password';pin.placeholder = 'Optional PIN (4+ chars)';pin.maxLength = 16;
+          pin.style.cssText = 'width:135px;padding:7px 9px;border-radius:8px;border:1px solid #7d9f9d7d;background:#101a26;color:#f4e7cc;font:inherit';
+          const submit = document.createElement('button');
+          submit.type = 'submit';submit.textContent = 'Enable local sync';
+          row.onsubmit = e => {
+            e.preventDefault();
+            const clean = inp.value.trim().toLowerCase().replace(/[^a-z0-9_-]/g, '');
+            if (clean.length < 3) {
+              text.textContent = 'Enter a valid profile name (at least 3 letters or numbers).';
+              inp.focus();
+              return;
+            }
+            const pinVal = pin.value.trim();
+            const qPin = pinVal.length >= 4 ? `&pin=${encodeURIComponent(pinVal)}` : '';
+            location.assign(`${signInPath}${joiner}return_to=${returnTarget}&handle=${encodeURIComponent(clean)}${qPin}`);
+          };
+          row.append(inp, pin, submit);
+          panel.append(row);
+        } else {
+          link('Sign in to save online', `${signInPath}${joiner}return_to=${returnTarget}`);
+        }
       }
     } else {
-      if (done && !dirty && revision === 0 && Object.keys(guestEntries()).length) {
-        btn('Import this browser’s guest career', async () => {
-          entries = guestEntries();
-          dirty = true;
-          remember();
-          await sync();
-          if (stage === 'synced') location.reload();
+      const guestCount = Object.keys(guestEntries()).length;
+      if (done && !dirty && guestCount) {
+        btn(revision === 0 ? 'Import this browser’s guest career' : `Merge ${guestCount} guest save(s) into account`, async () => {
+          const res = await mergeGuestSaves(revision === 0);
+          if (res.ok && res.count > 0 && stage === 'synced') location.reload();
+          else text.textContent = res.ok ? 'Account already holds newer versions of those saves.' : res.error;
         });
       }
-      if (stage === 'offline') btn('Retry account save', () => sync());
+      if (stage === 'offline' || dirty) btn('Sync checkpoint now', () => sync());
       if (conflict) {
         btn('Load saved account career instead', () => {
           if (!window.confirm('Replace the unsynced progress in this browser with the saved account checkpoint?')) return;
@@ -318,7 +393,7 @@ export function renderCareerAccount(panel) {
       }
       const basePath = typeof location !== 'undefined' ? location.pathname : '/';
       const joiner = signOutPath.includes('?') ? '&' : '?';
-      link(authMode === 'local' ? 'Use browser guest saves' : 'Sign out', `${signOutPath}${joiner}return_to=${encodeURIComponent(basePath)}`);
+      link(authMode === 'local' ? 'Switch / use browser guest saves' : 'Sign out', `${signOutPath}${joiner}return_to=${encodeURIComponent(basePath)}`);
     }
     btn('Export save (.json)', () => downloadCareerBackup());
     btn('Import save (.json)', () =>

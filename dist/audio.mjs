@@ -29,6 +29,7 @@ export function createAudioEngine() {
   let genOsc = null;
   let genGain = null;
   let cricketClock = 0;
+  let stepClock = 0;
   let hornStopAt = 0;
   let enabled = readStoredPreference();
 
@@ -258,14 +259,16 @@ export function createAudioEngine() {
     }
   }
 
-  function update(dt, {active = false, driving = false, speed = 0, drift = 0, throttle = false, braking = false, turn = 0, night = false} = {}) {
+  function update(dt, {active = false, driving = false, speed = 0, walkSpeed = 0, drift = 0, throttle = false, braking = false, turn = 0, night = false} = {}) {
     if (!enabled || !ctx || ctx.state !== 'running') return;
     const now = ctx.currentTime;
     const absVel = Math.abs(speed);
     const engineOn = active && driving;
 
-    const targetFreq = engineOn ? 43 + absVel * 3.8 + (throttle ? 8 : 0) : 40;
-    const targetFilter = engineOn ? 135 + absVel * 11 + (throttle ? 45 : 0) : 120;
+    const gear = absVel < 10 ? 1 : absVel < 19.5 ? 2 : 3;
+    const bandRpm = gear === 1 ? 42 + absVel * 4.3 : gear === 2 ? 52 + (absVel - 10) * 3.7 : 61 + (absVel - 19.5) * 3.0;
+    const targetFreq = engineOn ? bandRpm + (throttle ? 7.5 : 0) : 40;
+    const targetFilter = engineOn ? 140 + (bandRpm - 38) * 3.4 + (throttle ? 48 : 0) : 120;
     const targetMotorGain = engineOn ? 0.02 + Math.min(0.032, absVel * 0.0014) + (throttle ? 0.008 : 0) : 0;
     motorA.frequency.setTargetAtTime(targetFreq, now, 0.07);
     motorB.frequency.setTargetAtTime(targetFreq * 2.01, now, 0.07);
@@ -276,8 +279,19 @@ export function createAudioEngine() {
     const brakeSlip = engineOn && absVel > 5 && (braking || Math.abs(turn) > 0.65) ? Math.min(1, (absVel - 5) / 14) : 0;
     const slip = Math.max(lateralSlip, brakeSlip);
     const roll = engineOn ? Math.min(1, absVel / 24) * 0.014 : 0;
-    roadFilter.frequency.setTargetAtTime(slip > 0.15 ? 1240 : 480 + absVel * 18, now, 0.06);
-    roadGain.gain.setTargetAtTime(roll + slip * (braking || lateralSlip > 0.25 ? 0.044 : 0.022), now, 0.06);
+    roadFilter.frequency.setTargetAtTime(slip > 0.15 ? 1280 : 480 + absVel * 18, now, 0.06);
+    roadFilter.Q.setTargetAtTime(lateralSlip > 0.25 ? 2.4 : 0.9, now, 0.08);
+    roadGain.gain.setTargetAtTime(roll + slip * (braking || lateralSlip > 0.25 ? 0.046 : 0.022), now, 0.06);
+
+    if (active && !driving && walkSpeed > 0.35) {
+      stepClock += dt * (walkSpeed > 3.1 ? 2.85 : 1.95);
+      if (stepClock >= 1) {
+        stepClock -= 1;
+        noiseBurst(0.032, 0.022, 330, 'lowpass');
+      }
+    } else {
+      stepClock = 0.65;
+    }
 
     ambientFilter.frequency.setTargetAtTime(night ? 240 : 420, now, 0.25);
     ambientGain.gain.setTargetAtTime(active ? (night ? 0.009 : 0.014) : 0.004, now, 0.25);

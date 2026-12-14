@@ -16,8 +16,9 @@ export function step(s,dt,k,traffic){
     s.x=nx;s.z=nz;s.yaw=Math.atan2(turn,straight);return;
   }
   const old=s.vel;
+  if(!k.down||k.up)s.brakeLock=false;
   if(k.space)s.vel*=Math.pow(.052,dt);
-  else if(k.down&&s.vel>.9)s.vel=Math.max(0,s.vel-21*dt);
+  else if(k.down&&(old>.02||s.brakeLock)){s.brakeLock=true;s.vel=Math.max(0,s.vel-21*dt);}
   else if(k.down&&!k.up)s.vel=Math.max(-5.7,s.vel-7.0*dt);
   else if(k.up)s.vel=Math.min(25,s.vel+(old<0?17:11.8-6.5*Math.abs(old)/25)*dt);
   else s.vel*=Math.pow(.35,dt);

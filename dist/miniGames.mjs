@@ -130,14 +130,31 @@ export function miniGameSpec(jobId, stepIndex, seed = 1) {
 
 export function storyMiniGameSpec(mode, seed = 1) {
   if (mode === 'luggage') {
-    const bagIdx = Math.abs(Number(seed) || 1) % 3 + 1;
+    const pick = Math.abs(Number(seed) || 1);
+    const stubs = [
+      {tag: 'ABJ-418', col: 'Olive Canvas Duffel', seal: 'Red zip tie · Brass padlock'},
+      {tag: 'JBI-704', col: 'Forest Holdall', seal: 'Yellow strap · Silver buckle'},
+      {tag: 'LAG-259', col: 'Khaki Travel Case', seal: 'Green cord · Brass lock'},
+    ];
+    const match = stubs[pick % stubs.length];
+    const bagIdx = (pick % 3) + 1;
+    const decoys = [
+      `#${match.tag} · Navy Tarpaulin · Rope knot`,
+      `#LAG-911 · ${match.col} · Open zip`,
+      `#${match.tag} · ${match.col} · Plastic seal only`,
+      `#ABJ-305 · ${match.col} · ${match.seal}`,
+    ];
+    let d = 0;
     return {
       kind: 'inspect',
       title: 'Verify Your Jabi Bag Tag',
-      hint: 'Match your NYSC green-striped duffel before stepping out of the motor park.',
+      hint: `Claim Stub #${match.tag}: ${match.col} · ${match.seal}. Check tag number, color, and lock carefully.`,
+      prompt: 'Select the luggage that matches your claim stub.',
+      successText: 'Luggage verified successfully.',
+      failText: 'Wrong luggage. Check the tag number, colour and lock again.',
       items: Array.from({length: 4}, (_, i) => ({
         id: 'bag' + i,
-        label: i === bagIdx ? 'NYSC Call-up Tag · Green Duffel' : 'Passenger Trunk #' + (14 + i),
+        label: i === bagIdx ? `#${match.tag} · ${match.col} · ${match.seal}` : decoys[d++],
         fault: i === bagIdx,
       })),
     };
@@ -349,7 +366,7 @@ export function renderMiniGame(container, spec, {sfx, onSolve, onCleanup} = {}) 
     work.append(grid);
     const msg = document.createElement('div');
     msg.className = 'minigame-meter';
-    msg.textContent = 'Tap the mismatched entry.';
+    msg.textContent = spec.prompt || 'Tap the mismatched entry.';
     work.append(msg);
 
     for (const item of spec.items) {
@@ -360,11 +377,11 @@ export function renderMiniGame(container, spec, {sfx, onSolve, onCleanup} = {}) 
         if (solved) return;
         if (item.fault) {
           btn.classList.add('is-active');
-          msg.textContent = 'Discrepancy flagged.';
-          complete('Flagged cleanly');
+          msg.textContent = spec.successText || 'Discrepancy flagged.';
+          complete(spec.successText ? 'Verified' : 'Flagged cleanly');
         } else {
           sfx?.playSfx('fail');
-          msg.textContent = 'That entry checks out — inspect the other lines.';
+          msg.textContent = spec.failText || 'That entry checks out — inspect the other lines.';
         }
       };
       grid.append(btn);

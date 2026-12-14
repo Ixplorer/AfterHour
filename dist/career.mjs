@@ -67,9 +67,10 @@ export function dailyPassiveSummary(s){
   const list=s?.properties??[];
   const propYield=ABUJA_PROPERTIES.reduce((n,p)=>n+(list.includes(p.id)?p.dailyYield:0),0);
   const stallYield=s?.stall?900*(s.stalls??1):0;
-  const bankInterest=Math.round((s?.bank??0)*.05);
+  const bankInterest=Math.min(2000,Math.round((s?.bank??0)*.008));
   const debtFee=Math.round((s?.debt??0)*.04);
-  return {propYield,stallYield,bankInterest,debtFee,net:propYield+stallYield+bankInterest-debtFee};
+  const upkeep=(list.length+(s?.upgrades?.owncar?1:0))*450;
+  return {propYield,stallYield,bankInterest,debtFee,upkeep,net:propYield+stallYield+bankInterest-debtFee-upkeep};
 }
 export function netWorth(s){
   const list=s?.properties??[];
@@ -84,7 +85,7 @@ export function maxCreditLimit(s){
 }
 export function newCareer(profile={},character='amina'){
   const flags=Array.isArray(profile.flags)?profile.flags:[];
-  return {version:1,day:1,minute:9*60,cash:Number.isFinite(profile.cash)?max(8000,profile.cash):28500,bank:0,energy:90,fuel:92,debt:0,lastMeal:0,streetFoodDay:0,loadingDay:0,rentDue:3,
+  return {version:1,day:1,minute:9*60,cash:Number.isFinite(profile.cash)?max(8000,profile.cash):28500,bank:0,energy:90,fuel:92,debt:0,lastMeal:0,streetFoodDay:0,loadingDay:0,spotDay:0,spotRestDay:0,rentDue:3,
     street:Number.isFinite(profile.street)?profile.street:2,connections:Number.isFinite(profile.connections)?profile.connections:1,
     character:character==='tunde'?'tunde':'amina',serviceLead:({civil:'secretariat',executive:'office',business:'market',logistics:'dispatch',politician:'office'})[profile.destiny]??null,seed:Math.floor(Math.random()*99999)+1,cv:false,prep:character==='tunde'?'':'tech',
     applications:{},office:null,rank:0,shiftDay:0,gig:null,gigs:0,late:0,trade:0,order:null,stall:false,sales:0,stalls:1,
@@ -295,6 +296,7 @@ export function careerAction(s,site,action,cityTime=0){
     if(passive.bankInterest>0){s.bank+=passive.bankInterest;notes.push('Vault interest: +'+ngn(passive.bankInterest)+'.');}
     const yieldTotal=passive.propYield+passive.stallYield;
     if(yieldTotal>0){const repaid=income(s,yieldTotal);notes.push('Assets & lease yield: +'+ngn(yieldTotal-repaid)+(repaid?' ('+ngn(repaid)+' to debt).':'.'));log(s,'Morning yield credited: '+ngn(yieldTotal)+'.');}
+    if(passive.upkeep>0){const paid=Math.min(s.cash,passive.upkeep);s.cash-=paid;if(paid<passive.upkeep)s.debt+=passive.upkeep-paid;notes.push('Property & car upkeep: −'+ngn(passive.upkeep)+'.');}
     if(passive.debtFee>0){s.debt+=passive.debtFee;notes.push('Credit interest added: '+ngn(passive.debtFee)+'.');}
     if(s.gig){s.late++;s.gig=null;log(s,'An unfinished gig was cancelled overnight.');}
     return goal('sleep','New day. '+(notes.length?notes.join(' '):'Interviews and job boards have updated.'));
@@ -432,7 +434,7 @@ export function financeAction(s,action){
     const amt=Math.min(s.cash,Math.max(0,Number(action.slice(9))||0));
     if(amt<=0)return goal('cash','No cash available to deposit.');
     s.cash-=amt;s.bank+=amt;log(s,'Deposited '+ngn(amt)+' to Abuja Savings Vault.');
-    return goal('bank','Deposited '+ngn(amt)+' · Vault earns 5% daily.');
+    return goal('bank','Deposited '+ngn(amt)+' · Vault earns 0.8% daily (₦2,000 cap).');
   }
   if(action.startsWith('bank_wd:')){
     const req=Number(action.slice(8))||0,amt=req<0?s.bank:Math.min(s.bank,Math.max(0,req));
@@ -466,6 +468,47 @@ export function financeAction(s,action){
     return goal('property','Deed signed: '+prop.name+'! Earns '+ngn(prop.dailyYield)+'/day.',prop.sites[0]);
   }
   return goal('wait','No change.');
+}
+export function streetSpotAction(s,spot){
+  if(!s||!spot)return goal('blocked','Nothing to check here.');
+  if(spot.kind==='suya'){
+    if(s.energy>=100)return goal('full','Already at 100% energy — save your suya naira.');
+    if(!spend(s,500))return goal('cash','Need ₦500 for hot roadside suya.');
+    s.energy=Math.min(100,s.energy+18);
+    const rumors=[
+      'Vendor grins: "Riders tip sharper near Banex after dusk."',
+      'Word by the grill: "Airport Express opens up past City Gate."',
+      'Extra yaji added: "Smooth cornering keeps Central fares happy."'
+    ];
+    const rumor=rumors[Math.abs(Math.floor((s.day??1)+(s.minute??0)))%rumors.length];
+    log(s,'Grabbed smoky roadside suya for ₦500.');
+    return goal('suya','Hot suya +18% energy · '+rumor);
+  }
+  if(spot.kind==='vulcanizer'){
+    const life=s.survival;
+    if(!life)return goal('blocked','No vehicle tuned for service.');
+    const hp=Math.ceil(life.carMode==='seyi'?life.ride.health:life.vehicleHealth);
+    if(hp>=100)return goal('full','Tyres and alignment are already at 100%.');
+    if(!spend(s,400))return goal('cash','Need ₦400 for vulcanizer air & patch.');
+    life.vehicleHealth=Math.min(100,life.vehicleHealth+12);
+    if(life.ride)life.ride.health=Math.min(100,life.ride.health+12);
+    log(s,'Vulcanizer pumped & patched tyres for ₦400.');
+    const nextHp=Math.ceil(life.carMode==='seyi'?life.ride.health:life.vehicleHealth);
+    return goal('vulcanizer','Tyres patched · Vehicle health '+nextHp+'%.');
+  }
+  if(spot.kind==='landmark'){
+    if((s.spotDay??0)!==s.day){
+      s.spotDay=s.day;income(s,1500);s.connections++;
+      log(s,'Logged '+spot.name+' city scout photo (+₦1,500).');
+      return goal('landmark',spot.name+': Scout credit +₦1,500 & +1 Connection!');
+    }
+    if((s.spotRestDay??0)!==s.day){
+      s.spotRestDay=s.day;s.energy=Math.min(100,s.energy+8);
+      return goal('landmark',spot.name+': Brief breeze over Abuja (+8% energy, once/day).');
+    }
+    return goal('landmark',spot.name+': Quiet scenic overlook — grab suya or rest at the lodge for more energy.');
+  }
+  return goal('wait','Nothing to check here.');
 }
 export function siteActivity(s,id){
   if(!s)return null;

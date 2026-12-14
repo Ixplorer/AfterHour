@@ -367,26 +367,28 @@ export function courier(kind, overrides={}, options={}){
   },walk(dt,speed,gesture=false){
     idle+=dt*4.5;
     const act=gesture===true?'talk':(gesture||'');
-    const frame=gait(dt,speed,root.scale.y), {swing,weight}=frame, still=1-weight;
+    const sprint=Math.max(0,Math.min(1,(speed-WALK_SPEED)/(WALK_SPEED*.55)));
+    const frame=gait(dt,Math.min(WALK_SPEED*1.45,speed),root.scale.y), {swing,weight}=frame, still=1-weight;
+    const watchCheck=!civilian&&!act&&still>.85&&Math.sin(idle*.11)>.84;
     rig.position.y=frame.pelvis+still*.004*Math.sin(idle*.45);
-    torso.rotation.z=-swing*.035+(civilian?still*.010*Math.sin(idle*.36):still*(.018+.010*Math.sin(idle*.51)));
-    torso.rotation.x=-(civilian?.037:.058)*weight+still*.012*Math.sin(idle*.44);
-    torso.rotation.y=swing*.063+(act==='talk'?.035*Math.sin(idle*.52):0);
-    head.rotation.y=-swing*.041+(act==='phone'?.12:act==='hail'?.06*Math.sin(idle*.6):act==='talk'?.055*Math.sin(idle*.61):still*.042*Math.sin(idle*.29));
-    head.rotation.x=act==='phone'?-.14:act==='hail'?.05:act==='talk'?.083*Math.sin(idle*.86):still*.022*Math.cos(idle*.44);
+    torso.rotation.z=-swing*(.035+.015*sprint)+(civilian?still*.010*Math.sin(idle*.36):still*(.018+.010*Math.sin(idle*.51)));
+    torso.rotation.x=-(civilian?.037:.058)*weight-.075*sprint+still*.012*Math.sin(idle*.44);
+    torso.rotation.y=swing*(.063+.025*sprint)+(act==='talk'?.035*Math.sin(idle*.52):watchCheck?-.06:0);
+    head.rotation.y=-swing*.041+(act==='phone'?.12:act==='hail'?.06*Math.sin(idle*.6):act==='talk'?.055*Math.sin(idle*.61):watchCheck?-.18:still*.042*Math.sin(idle*.29));
+    head.rotation.x=act==='phone'?-.14:act==='hail'?.05:act==='talk'?.083*Math.sin(idle*.86):watchCheck?-.22:still*.022*Math.cos(idle*.44);
     for(let i=0;i<2;i++){
-      const wave=swing*(i===0?1:-1), pose=frame.legs[i];
+      const wave=swing*(1+.22*sprint)*(i===0?1:-1), pose=frame.legs[i];
       const {hip,knee,ankle}=legs[i],{shoulder,elbow,hand,side,phoneProp}=arms[i];
-      hip.rotation.x=pose.hip;knee.rotation.x=pose.knee;ankle.rotation.x=pose.ankle;
+      hip.rotation.x=pose.hip*(1+.12*sprint);knee.rotation.x=pose.knee*(1+.1*sprint);ankle.rotation.x=pose.ankle;
       const talkRight=act==='talk'&&side>0, talkLeft=act==='talk'&&side<0;
-      const hailArm=act==='hail'&&side>0, phoneArm=act==='phone'&&side>0;
-      const armReach=phoneArm?(.15-wave*.08):(hailArm?(.18-wave*.10):(talkRight?(.12-wave*.10):(-wave*.34)))+.035+(civilian?0:side*.025*still);
+      const hailArm=act==='hail'&&side>0, phoneArm=(act==='phone'||watchCheck)&&side>0;
+      const armReach=phoneArm?(.15-wave*.08):(hailArm?(.18-wave*.10):(talkRight?(.12-wave*.10):(-wave*.36)))+.035+(civilian?0:side*.025*still);
       shoulder.rotation.x=armReach+(talkRight?.05*Math.sin(idle*.78):hailArm?.06*Math.sin(idle*1.1):0);
-      shoulder.rotation.z=side*(hailArm?.24:phoneArm?.07:civilian?.115:.135+.020*wave);
-      elbow.rotation.x=phoneArm?.74:hailArm?(.54+.20*Math.sin(idle*1.12)):talkRight?(.52+.16*Math.sin(idle*.78)+Math.max(0,-wave)*.08+.20):(talkLeft?(.34+.07*Math.cos(idle*.66)):(.20+Math.max(0,-wave)*.28));
+      shoulder.rotation.z=side*(hailArm?.24:phoneArm?.07:civilian?.115:.135+.024*wave);
+      elbow.rotation.x=phoneArm?.74:hailArm?(.54+.20*Math.sin(idle*1.12)):talkRight?(.52+.16*Math.sin(idle*.78)+Math.max(0,-wave)*.08+.20):(talkLeft?(.34+.07*Math.cos(idle*.66)):(.20+.26*sprint+Math.max(0,-wave)*.28));
       hand.rotation.x=talkRight?.14*Math.sin(idle*.9):hailArm?.16*Math.sin(idle*1.12):phoneArm?.12:-wave*.08;
       hand.rotation.z=hailArm?.18*Math.cos(idle*1.12):phoneArm?-.22:side*.04*still;
-      if(phoneProp)phoneProp.visible=phoneArm;
+      if(phoneProp)phoneProp.visible=act==='phone'&&side>0;
     }
   }};
   model.walk(0,0);

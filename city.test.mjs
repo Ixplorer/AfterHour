@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
-import {districts,places,streets,roadLength,routeBetween,roadway,doorFor,driveStep} from './dist/cityMap.mjs';
-import {newCareer,careerAction,financeAction,districtDesk,guildOffers,offerAt,contractVariants,restoredCareer,ABUJA_PROPERTIES,netWorth,careerTitle} from './dist/career.mjs';
+import {districts,places,streets,roadLength,routeBetween,roadway,doorFor,nearJunction,driveStep} from './dist/cityMap.mjs';
+import {newCareer,careerAction,financeAction,dailyPassiveSummary,streetSpotAction,districtDesk,guildOffers,offerAt,contractVariants,restoredCareer,ABUJA_PROPERTIES,netWorth,careerTitle} from './dist/career.mjs';
 import {signalPhase,wuseSignals,wuseTourStart,wuseTours,advanceWuseCar} from './dist/wuseMap.mjs';
 import {CAMERA_MODES,cityDriveRig} from './dist/view.mjs';
 assert(streets.length>=34&&roadLength>8000);
@@ -39,7 +39,7 @@ assert.equal(careerAction(fin,'dakibiyu','buyprop:dakibiyu_flat').id,'property')
 assert(fin.properties.includes('dakibiyu_flat'));assert.equal(fin.cash,32000);
 const beforeSleep=fin.cash;
 assert.equal(careerAction(fin,'home','sleep').id,'sleep');
-assert.equal(fin.bank,21000,'5% overnight vault interest');
+assert.equal(fin.bank,20160,'0.8% overnight vault interest capped sustainably');
 assert(fin.cash>beforeSleep&&fin.debt<10000,'passive yield accrued & auto-serviced debt');
 assert.equal(financeAction(fin,'loan_repay').id,'repaid');assert.equal(fin.debt,0);
 assert(netWorth(fin)>fin.cash+fin.bank+40000);
@@ -115,4 +115,35 @@ for(let i=0;i<10;i++)driveStep(swipe,{up:true},.016,obstacle);
 assert(swipe.vel>3&&roadway(swipe.x,swipe.z),'shallow sideswipe glides past traffic');
 assert.deepEqual(CAMERA_MODES,['chase','bonnet','cockpit','cinematic']);
 assert(cityDriveRig(0,600,'chase').distance<9&&cityDriveRig(0,600,'bonnet').distance<0&&cityDriveRig(0,600,'cockpit').shoulder<0&&cityDriveRig(0,600,'cinematic').distance>12);
+
+// Release-and-repress reverse lock, road junctions, street spots, and sustainable banking yield.
+const brk={x:places.home.x,z:places.home.z,yaw:Math.PI/2,vel:20,slip:0};
+for(let i=0;i<90;i++)driveStep(brk,{down:true},.016);
+assert.equal(brk.vel,0,'holding brake stops cleanly at zero instead of auto-reversing');
+assert.equal(brk.brakeLock,true);
+driveStep(brk,{down:false},.016);
+assert.equal(brk.brakeLock,false);
+for(let i=0;i<15;i++)driveStep(brk,{down:true},.016);
+assert(brk.vel<0,'re-pressing brake after release engages reverse');
+const lowBrk={x:places.home.x,z:places.home.z,yaw:Math.PI/2,vel:.5,slip:0};
+for(let i=0;i<25;i++)driveStep(lowBrk,{down:true},.016);
+assert.equal(lowBrk.vel,0,'1.8 km/h roll brakes to 0 instead of reversing');
+assert.equal(lowBrk.brakeLock,true);
+const curbBrk={x:places.home.x,z:places.home.z,yaw:Math.PI/2,vel:0,slip:0};
+for(let i=0;i<15;i++)driveStep(curbBrk,{down:true,stopHold:true},.016);
+assert.equal(curbBrk.vel,0,'braking inside passenger stop zone keeps car stationary');
+assert(nearJunction(streets[0].x,streets[0].z,7.5));
+
+const roamer=newCareer({},'amina');roamer.energy=60;roamer.survival.vehicleHealth=70;roamer.bank=500000;
+assert.equal(dailyPassiveSummary(roamer).bankInterest,2000,'daily interest is capped at ₦2,000');
+assert.equal(streetSpotAction(roamer,{id:'s1',kind:'suya',name:'Suya Grill'}).id,'suya');
+assert.equal(roamer.energy,78);assert.equal(roamer.cash,28000);
+assert.equal(streetSpotAction(roamer,{id:'v1',kind:'vulcanizer',name:'Vulcanizer'}).id,'vulcanizer');
+assert.equal(roamer.survival.vehicleHealth,82);
+assert.equal(streetSpotAction(roamer,{id:'pavilion',kind:'landmark',name:'Cultural Pavilion'}).id,'landmark');
+assert.equal(roamer.cash,29100);assert.equal(roamer.connections,2);
+assert.equal(streetSpotAction(roamer,{id:'pavilion',kind:'landmark',name:'Cultural Pavilion'}).id,'landmark');
+assert.equal(roamer.cash,29100);assert.equal(roamer.energy,86,'second visit grants once/day breather');
+assert.equal(streetSpotAction(roamer,{id:'pavilion',kind:'landmark',name:'Cultural Pavilion'}).id,'landmark');
+assert.equal(roamer.energy,86,'third same-day visit does not farm free unlimited energy');
 console.log('Wuse 2: four signal cycles, red-light stop and release, connected traffic loops, and two driven plaza routes passed.');

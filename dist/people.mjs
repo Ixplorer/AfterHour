@@ -31,13 +31,14 @@ function route(points, speed, offset){
     return {x:points[0][0],z:points[0][1],yaw:0,moving:0};
   };
 }
+const floorY=(x,z)=>x>100&&x<140&&z>35&&z<79?.065:Math.abs(x)>=14.7?.20:0;
 export function buildPeople(scene){
   const named={};
   const at={parkman:[120.2,61.9],ngozi:[117.4,61.4],musa:[18.4,-8.83],falmata:[19.25,-287.75],chidi:[18.35,-277.32],bisi:[20.08,-302.1]};
   for(const [key,person] of Object.entries(cast)){
     if(!person.shape||!at[key])continue;
     const model=courier(person.shape,person.colors,{civilian:true,height:person.height,seed:at[key][0]});
-    model.g.position.set(at[key][0],0,at[key][1]);
+    model.g.position.set(at[key][0],floorY(at[key][0],at[key][1]),at[key][1]);
     model.g.rotation.y=key==='musa'?2.4:key==='chidi'?2.65:1.43;
     scene.add(model.g);named[key]=model;
   }
@@ -67,7 +68,7 @@ export function buildPeople(scene){
       const r=p.path(t);const distance=Math.hypot(x-r.x,z-r.z);
       p.model.g.visible=distance<120;
       if(!p.model.g.visible){p.ready=false;continue;}
-      p.model.g.position.set(r.x,.16,r.z);
+      p.model.g.position.set(r.x,Math.abs(r.x)>=14.7?.20:.16,r.z);
       if(!p.ready){p.heading=r.yaw;p.ready=true;}
       const turn=Math.atan2(Math.sin(r.yaw-p.heading),Math.cos(r.yaw-p.heading));
       p.heading+=turn*(1-Math.exp(-5*dt));p.model.g.rotation.y=p.heading;

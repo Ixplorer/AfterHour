@@ -157,10 +157,13 @@ export function quoteNextRide(c,p,opts={}){
  const pool=ridePool(c,opts.allDistricts);
  const slot=r.serial+(opts.offset??0);
  const pair=pool[slot%pool.length],from=places[pair[0]],to=places[pair[1]];
- const approach=routeBetween(p,from).distance,meters=routeBetween(from,to).distance;
- const pickupLimit=Math.max(38,Math.ceil(25+approach/10));
+ const approach=routeBetween(p,from).distance,meters=routeBetween(from,to).distance,totalMeters=Math.round(approach+meters);
  const name=names[slot%names.length],persona=passengerPersona(name);
- return {slot,from,to,name,trait:persona.trait,approach,meters,pickupLimit,etaSec:Math.max(18,Math.ceil((approach+meters)/14)),...quoteFare(meters,to.id,opts)};
+ const baseQuote=quoteFare(meters,to.id,opts);
+ const mult=persona.fareMult*(baseQuote.surge>1?(persona.nightMult??1):1);
+ const fare=mult===1?baseQuote.fare:Math.round(baseQuote.fare*mult/50)*50;
+ const pickupLimit=Math.max(32,Math.ceil((25+approach/10)*(persona.timeMult??1)));
+ return {slot,from,to,name,trait:persona.trait,roleType:persona.roleType,persona,approach,meters,totalMeters,pickupLimit,etaSec:Math.max(18,Math.ceil(totalMeters/14)),...baseQuote,fare};
 }
 export function quoteRideOffers(c,p,count=3,opts={}){
   const offers=[],seen=new Set();
@@ -179,8 +182,9 @@ export function receiveRide(c,p,clock,opts={}){
  const q=quoteNextRide(c,p,opts);
  if(!q)return outcome('blocked','Ride requests aren’t available.');
  r.serial=q.slot+1;
- r.trip={from:q.from.id,to:q.to.id,name:q.name,trait:q.trait,stage:RidePhase.AWAITING_PICKUP,deadline:clock+q.pickupLimit,fare:q.fare,tier:q.tier,surge:q.surge??1,
-  meters:q.meters,comfort:100,lastSpeed:0,lastTurn:0,harsh:0,impact:0};
+ const per=q.persona??passengerPersona(q.name);
+ r.trip={from:q.from.id,to:q.to.id,name:q.name,trait:q.trait,roleType:q.roleType,stage:RidePhase.AWAITING_PICKUP,deadline:clock+q.pickupLimit,fare:q.fare,tier:q.tier,surge:q.surge??1,
+  meters:q.meters,comfort:100,lastSpeed:0,lastTurn:0,harsh:0,impact:0,timeMult:per.timeMult??1,decelMult:per.decelMult??1,speedMult:per.speedMult??1,tipMult:per.tipMult??1,dropStart:clock,dropLimit:0};
  return outcome('rideaccept','New ride · '+r.trip.name+' · '+q.from.short+' → '+q.to.short+' · ₦'+r.trip.fare.toLocaleString('en-NG')+' ('+r.trip.tier+')',q.from.id);
 }
 export function rideAt(c,spot,clock,slow){
@@ -188,14 +192,16 @@ export function rideAt(c,spot,clock,slow){
  if(!t||!slow||spot!==(t.stage==='pickup'?t.from:t.to))return outcome('blocked','Stop at the marked curb.');
  if(clock>=t.deadline)return failRide(c,'The passenger cancelled after waiting.');
  if(t.stage==='pickup'){
-   t.stage=RidePhase.IN_TRANSIT;t.deadline=clock+Math.max(58,Math.ceil(30+t.meters/9));t.lastSpeed=0;t.lastTurn=0;
+   t.dropStart=clock;t.dropLimit=Math.max(48,Math.ceil((30+t.meters/9)*(t.timeMult??1)));
+   t.stage=RidePhase.IN_TRANSIT;t.deadline=clock+t.dropLimit;t.lastSpeed=0;t.lastTurn=0;
    return outcome('rideboard',t.name+' is aboard. Brake gently, ease through bends, and head to '+places[t.to].short+'.',t.to);
  }
  const stars=clamp(Math.round(t.comfort/20),1,5);
  const baseFare=t.fare??quoteFare(t.meters,t.to).fare;
  r.streak=stars>=4?(r.streak??0)+1:0;
  const streakBonus=r.streak>=2?Math.min(1200,(r.streak-1)*350):0;
- const starTip=stars>=4?Math.round(baseFare*(stars===5?.16:.07)/10)*10:0;
+ const earlyBonus=(t.timeMult??1)<.9&&t.dropLimit&&clock<=t.dropStart+t.dropLimit*.72?250:0;
+ const starTip=stars>=4?Math.round((baseFare*(stars===5?.16:.07)*(t.tipMult??1))/10)*10+earlyBonus:0;
  const tip=starTip+streakBonus;
  const booster=c.upgrades?.scanner?Math.round((baseFare+tip)*.15):0;
  const pay=credit(c,baseFare+tip+booster);
@@ -217,7 +223,9 @@ export function rideMotion(c,dt,speed,turn){
  if(t?.stage!=='drop'||dt<=0)return;
  const v=Math.abs(speed),decel=(t.lastSpeed-v)/dt;
  const damp=c.upgrades?.suspension?.65:1;
- const stress=(Math.max(0,decel-12)*.18+Math.max(0,Math.abs(turn)*v-8)*.62+Math.max(0,v-20)*.34)*damp;
+ const decelStress=Math.max(0,decel-12)*.18*(t.decelMult??1);
+ const moveStress=(Math.max(0,Math.abs(turn)*v-8)*.62+Math.max(0,v-20)*.34)*(t.speedMult??1);
+ const stress=(decelStress+moveStress)*damp;
  if(stress>0){t.comfort=Math.max(0,t.comfort-stress*dt);t.harsh+=dt;}
  t.lastSpeed=v;t.lastTurn=turn;
 }

@@ -75,6 +75,27 @@ export function buildJabi({S,box,mesh,cbox,cy,sign,tree,build,makePad,car,shade,
     g.position.set(125.08,.075,z);g.rotation.y=.04*(i-1);
     return g;
   });
+  // Extra Jabi Park life: second northern coach bay, stacked luggage drums/cases, drinks cooler stand & commuters.
+  const b2=107.2,q2=60.5;
+  box(3.2,1.1,11.6,b2,1.25,q2,0x2b506c);box(3.25,.24,11.65,b2,1.9,q2,0xe8bd66);
+  box(3.12,.85,11.4,b2,2.38,q2,0xeae2ce);box(3.05,.18,11.0,b2,2.9,q2,0xf3ebd2);
+  sign('KANO → ABUJA (JABI)',2.8,.32,108.85,1.95,q2,'#192f3b','#ffd484',Math.PI/2);
+  shade(b2,.077,q2,4.0,12.4,.44);
+  for(const [lx,lz,lw,lh,ld,col] of [[116.2,59.2,.62,.42,.5,0x9d5347],[116.2,60.1,.55,.36,.46,0x2d6856],[116.2,60.9,.58,.44,.48,0xd19449],[116.1,64.8,.64,.38,.52,0x3c5875],[128.6,47.8,.56,.34,.44,0xb87643]]){
+    box(lw,lh,ld,lx,.16+lh*.5,lz,col);
+    box(lw+.04,.07,ld+.04,lx,.16+lh*.6,lz,0xe7c57c);
+  }
+  // Shaded drinks cooler & snack table under apron canopy + waiting commuters & porters along concourse.
+  box(1.9,1.0,1.05,129.4,.62,48.2,0x7d5139);box(2.0,.12,1.15,129.4,1.18,48.2,0xd99e57);
+  box(.68,.54,.48,130.6,.42,48.2,0xd4493b);box(.68,.07,.48,130.6,.72,48.2,0xf4f0e6);
+  sign('DRINKS & SNACKS',2.0,.42,129.4,2.45,48.2,'#2d233a','#ffd588',-Math.PI/2);
+  const parkFolk=[];
+  for(const [i,[px,pz,rot,col]] of [[0,[130.5,51.6,-1.6,0x3b6e5c]],[1,[130.7,54.8,-1.5,0xa45448]],[2,[130.3,59.4,-1.7,0x4d688a]],[3,[128.4,63.2,-2.1,0x8b6e3f]],[4,[111.6,55.2,1.2,0x67527c]]]){
+    box(.36,.64,.22,px,1.08,pz,col,rot);
+    mesh(cy,.13,.22,.13,px,1.56,pz,0x784830);
+    for(const lx of [-.09,.09])box(.13,.68,.15,px+lx*.7,.50,pz,0x2d3541,rot);
+    parkFolk.push([px,pz,col,i]);
+  }
   tree(132.9,65,1.15);tree(131.6,44,.94);
   build(144,57,15,19,9);build(97,47,13,15,10);build(143,77,19,13,10);
   return { update(t){for(let i=0;i<taxis.length;i++){

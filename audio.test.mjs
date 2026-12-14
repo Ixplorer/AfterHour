@@ -43,6 +43,7 @@ for (const kind of ['ui', 'park', 'pickup', 'pay', 'phone', 'horn', 'impact', 'c
   engine.playSfx(kind, kind === 'breaker' ? 'restored' : 14);
 }
 engine.update(0.1, {active: true, driving: true, speed: 18, throttle: true, braking: true, turn: 0.9, night: true});
+engine.update(0.25, {active: true, driving: false, walkSpeed: 2.5, night: false});
 assert(calls.some(([n, op]) => n === 'osc' && op === 'start'));
 assert(calls.some(([n, op]) => n === 'buf' && op === 'start'));
 assert.equal(engine.toggle(), false);

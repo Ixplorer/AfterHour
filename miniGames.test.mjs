@@ -173,7 +173,21 @@ broke.energy = 10;
 assert.equal(siteActivity(broke, 'plaza'), null);
 
 // 10. Story Mode Part 1 interactive mini-games
-assert.equal(storyMiniGameSpec('luggage', 1).kind, 'inspect');
+const lugSpec = storyMiniGameSpec('luggage', 1);
+assert.equal(lugSpec.kind, 'inspect');
+assert.equal(lugSpec.items.filter(x => x.fault).length, 1);
+assert(lugSpec.items.every(x => !x.label.includes('NYSC')), 'luggage check avoids obvious giveaway label');
+solved = 0;
+host = makeDomNode('div');
+renderMiniGame(host, lugSpec, { onSolve: () => solved++ });
+const lugMeter = host.findAll(n => n.className === 'minigame-meter')[0];
+assert.equal(lugMeter.textContent, 'Select the luggage that matches your claim stub.');
+const lugBtns = host.findAll(n => n.tag === 'button');
+lugBtns[lugSpec.items.findIndex(x => !x.fault)].click();
+assert.equal(lugMeter.textContent, 'Wrong luggage. Check the tag number, colour and lock again.');
+lugBtns[lugSpec.items.findIndex(x => x.fault)].click();
+assert.equal(solved, 1);
+assert.equal(lugMeter.textContent, 'Luggage verified successfully.');
 assert.equal(storyMiniGameSpec('pickup', 1).kind, 'tray');
 assert.equal(storyMiniGameSpec('stall', 1).kind, 'faders');
 

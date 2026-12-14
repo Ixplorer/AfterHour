@@ -9,9 +9,9 @@ header('X-Auth-SignIn: ' . $scriptPath . '?action=signin');
 header('X-Auth-SignOut: ' . $scriptPath . '?action=signout');
 header('Vary: Cookie');
 
-const MAX_SAVE_BYTES = 56000;
+const MAX_SAVE_BYTES = 180000;
 const COOKIE_NAME = 'afterhours_local_account';
-const KEY_PATTERN = '/^afterhours-(?:nysc-v1(?:-(?:amina|tunde))?|after-service-v1|abuja-city-1-(?:amina|tunde)(?:-first-week-[a-z0-9-]+)?)$/';
+const KEY_PATTERN = '/^(?:afterhours-nysc-v1(?:-(?:amina|tunde))?|afterhours-after-service-v1|afterhours-abuja-city-1-(?:amina|tunde)(?:-first-week-[a-z0-9-]{1,48})?)$/';
 
 function json_response(array $payload, int $status = 200): never {
     http_response_code($status);
@@ -41,14 +41,43 @@ function valid_saves($entries): bool {
 }
 
 $action = $_GET['action'] ?? '';
+$dataDir = __DIR__ . DIRECTORY_SEPARATOR . '.data';
 if ($action === 'signin') {
-    setcookie(COOKIE_NAME, 'local-player', [
+    $rawHandle = trim((string)($_GET['handle'] ?? $_POST['handle'] ?? ''));
+    $pin = trim((string)($_GET['pin'] ?? $_POST['pin'] ?? ''));
+    if ($rawHandle === '' || !preg_match('/^[a-z0-9_-]{3,32}$/i', $rawHandle)) {
+        $to = safe_return_path($_GET['return_to'] ?? $_POST['return_to'] ?? '');
+        $sep = str_contains($to, '?') ? '&' : '?';
+        header('Location: ' . $to . $sep . 'auth_error=invalid_handle', true, 302);
+        exit;
+    }
+    $handle = strtolower($rawHandle);
+    if (is_dir($dataDir) || @mkdir($dataDir, 0750, true)) {
+        $authFile = $dataDir . DIRECTORY_SEPARATOR . hash('sha256', $handle) . '.auth.json';
+        $authRaw = is_file($authFile) ? @file_get_contents($authFile) : false;
+        $authRec = is_string($authRaw) ? json_decode($authRaw, true) : null;
+        if (is_array($authRec) && !empty($authRec['pinHash'])) {
+            if ($pin === '' || !password_verify($pin, (string)$authRec['pinHash'])) {
+                $to = safe_return_path($_GET['return_to'] ?? $_POST['return_to'] ?? '');
+                $sep = str_contains($to, '?') ? '&' : '?';
+                header('Location: ' . $to . $sep . 'auth_error=invalid_pin', true, 302);
+                exit;
+            }
+        } elseif ($pin !== '' && strlen($pin) >= 4) {
+            $tmpAuth = $authFile . '.tmp.' . getmypid();
+            $authJson = json_encode(['handle' => $handle, 'pinHash' => password_hash($pin, PASSWORD_DEFAULT)]);
+            if (@file_put_contents($tmpAuth, $authJson, LOCK_EX) === strlen($authJson)) {
+                @rename($tmpAuth, $authFile);
+            }
+        }
+    }
+    setcookie(COOKIE_NAME, $handle, [
         'expires' => time() + 86400 * 180,
         'path' => '/',
         'httponly' => true,
         'samesite' => 'Lax',
     ]);
-    $to = safe_return_path($_GET['return_to'] ?? '');
+    $to = safe_return_path($_GET['return_to'] ?? $_POST['return_to'] ?? '');
     header('Location: ' . $to, true, 302);
     exit;
 }
@@ -68,13 +97,14 @@ $user = $_COOKIE[COOKIE_NAME] ?? '';
 if ($user === '' || !preg_match('/^[a-z0-9_-]{3,48}$/i', $user)) {
     json_response(['error' => 'Sign in required'], 401);
 }
+header('X-Auth-User: ' . $user);
 
 $accountId = hash('sha256', $user);
-$dataDir = __DIR__ . DIRECTORY_SEPARATOR . '.data';
 if (!is_dir($dataDir) && !@mkdir($dataDir, 0750, true)) {
     json_response(['error' => 'Save storage unavailable'], 503);
 }
 $saveFile = $dataDir . DIRECTORY_SEPARATOR . $accountId . '.json';
+$lockFile = $saveFile . '.lock';
 
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 if ($method === 'GET') {
@@ -118,28 +148,37 @@ if (!is_array($data) || !isset($data['revision']) || !is_int($data['revision']) 
     json_response(['error' => 'Invalid save'], 400);
 }
 
-$fp = @fopen($saveFile, 'c+');
-if (!$fp || !flock($fp, LOCK_EX)) {
+$lockFp = @fopen($lockFile, 'c+');
+if (!$lockFp || !flock($lockFp, LOCK_EX)) {
     json_response(['error' => 'Save storage busy'], 503);
 }
-$currentRaw = stream_get_contents($fp);
+$currentRaw = is_file($saveFile) ? @file_get_contents($saveFile) : '';
 $current = is_string($currentRaw) && $currentRaw !== '' ? json_decode($currentRaw, true) : null;
 $curRev = is_array($current) && isset($current['revision']) ? (int)$current['revision'] : 0;
 $curEntries = is_array($current) && isset($current['entries']) ? $current['entries'] : [];
 
 if ($curRev !== $data['revision']) {
-    flock($fp, LOCK_UN);
-    fclose($fp);
+    flock($lockFp, LOCK_UN);
+    fclose($lockFp);
     json_response(['revision' => $curRev, 'entries' => empty($curEntries) ? new stdClass() : $curEntries], 409);
 }
 
 $nextRev = $curRev + 1;
 $nextRecord = json_encode(['revision' => $nextRev, 'entries' => $data['entries']], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-ftruncate($fp, 0);
-rewind($fp);
-fwrite($fp, $nextRecord);
-fflush($fp);
-flock($fp, LOCK_UN);
-fclose($fp);
+if (!is_string($nextRecord)) {
+    flock($lockFp, LOCK_UN);
+    fclose($lockFp);
+    json_response(['error' => 'Save serialization failed'], 500);
+}
+$tmpFile = $saveFile . '.tmp.' . getmypid();
+$written = @file_put_contents($tmpFile, $nextRecord, LOCK_EX);
+if ($written !== strlen($nextRecord) || !@rename($tmpFile, $saveFile)) {
+    @unlink($tmpFile);
+    flock($lockFp, LOCK_UN);
+    fclose($lockFp);
+    json_response(['error' => 'Atomic save write failed'], 500);
+}
+flock($lockFp, LOCK_UN);
+fclose($lockFp);
 
 json_response(['revision' => $nextRev]);

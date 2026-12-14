@@ -33,7 +33,7 @@ for(const f of readdirSync('dist').filter(x=>x.endsWith('.mjs'))){
 }
 const memStore=new Map();
 globalThis.localStorage={getItem:k=>memStore.get(k)??null,setItem:(k,v)=>memStore.set(k,String(v)),get length(){return memStore.size;},key:i=>Array.from(memStore.keys())[i]??null};
-const {careerStorage,exportCareerSnapshot,importCareerSnapshot}=await import('./dist/careerStorage.mjs');
+const {careerStorage,careerStatus,initializeCareer,careerCheckpoint,mergeGuestSaves,exportCareerSnapshot,importCareerSnapshot}=await import('./dist/careerStorage.mjs');
 careerStorage.setItem('afterhours-nysc-v1-tunde',JSON.stringify({cash:42000}));
 const exported=exportCareerSnapshot();
 memStore.clear();
@@ -41,4 +41,33 @@ assert.equal((await importCareerSnapshot('not-json')).ok,false);
 assert.equal((await importCareerSnapshot(JSON.stringify({entries:{bad:'{}'}}))).ok,false);
 assert.equal((await importCareerSnapshot(exported)).ok,true);
 assert.equal(JSON.parse(careerStorage.getItem('afterhours-nysc-v1-tunde')).cash,42000);
-console.log('Career saves: anonymous rejection, same-origin writes, separate accounts, version conflict, cross-device readback, quick-save rejection, and game assets passed.');
+assert.equal(careerStatus().slotCount,1);
+// Verify XAMPP PHP endpoint limit alignment and live client sync + guest merge flow.
+const phpSource=readFileSync('dist/api/career.php','utf8');
+assert.match(phpSource,/MAX_SAVE_BYTES\s*=\s*180000/);
+assert.match(phpSource,/X-Auth-User:/);
+assert.match(phpSource,/rename\(\$tmpFile,\s*\$saveFile\)/);
+assert.doesNotMatch(phpSource,/ftruncate/);
+assert.match(phpSource,/auth_error=invalid_handle/);
+let remoteRev=1,remoteEntries={'afterhours-nysc-v1-amina':JSON.stringify({cash:31000})};
+globalThis.fetch=async(url,opts={})=>{
+  const method=(opts.method||'GET').toUpperCase();
+  if(url==='/api/career'&&method==='GET')return new Response('{}',{status:404});
+  if(url==='./api/career.php'&&method==='GET')return new Response(JSON.stringify({account:'abc12345',revision:remoteRev,entries:remoteEntries}),{status:200,headers:{'content-type':'application/json','x-auth-mode':'local','x-auth-user':'amina-pc'}});
+  if(url==='./api/career.php'&&method==='PUT'){
+    const body=JSON.parse(opts.body);
+    if(body.revision!==remoteRev)return new Response(JSON.stringify({revision:remoteRev,entries:remoteEntries}),{status:409,headers:{'content-type':'application/json'}});
+    remoteRev++;remoteEntries=body.entries;
+    return new Response(JSON.stringify({revision:remoteRev}),{status:200,headers:{'content-type':'application/json'}});
+  }
+  return new Response('err',{status:500});
+};
+await initializeCareer();
+assert.equal(careerStatus().accountHandle,'amina-pc');
+assert.equal(careerStatus().authMode,'local');
+const merged=await mergeGuestSaves(false);
+assert.equal(merged.ok,true);assert.equal(merged.count,1);
+await careerCheckpoint();
+assert.equal(careerStatus().revision,2);
+assert.equal(JSON.parse(careerStorage.getItem('afterhours-nysc-v1-tunde')).cash,42000);
+console.log('Career saves: anonymous rejection, same-origin writes, separate accounts, version conflict, cross-device readback, XAMPP sync/merge, and game assets passed.');

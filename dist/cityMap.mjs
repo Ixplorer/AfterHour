@@ -103,13 +103,18 @@ export function atStop(x,z,r=17){
   return best;
 }
 export const roadLength=streets.reduce((sum,e)=>sum+e.length,0);
+export function nearJunction(x,z,r=7.5){
+  for(const e of streets)if(Math.hypot(e.x-x,e.z-z)<r||Math.hypot(e.u-x,e.v-z)<r)return true;
+  return false;
+}
 export function driveStep(s,k,dt,vehicles=[]){
   const old=s.vel, a=Math.abs(old);
   let slip=Number.isFinite(s.slip)?s.slip:0;
+  if(!k.down||k.up)s.brakeLock=false;
   if(k.space)s.vel*=Math.pow(.032,dt);
-  else if(k.down&&old>.65)s.vel=Math.max(0,old-24*dt);
+  else if(k.down&&(old>.02||s.brakeLock||k.stopHold)){s.brakeLock=true;s.vel=Math.max(0,old-24*dt);}
   else if(k.down&&!k.up)s.vel=Math.max(-7,old-6.9*dt);
-  else if(k.up)s.vel=Math.min(32,old+(old<0?16:(10.4-.18*a))*dt);
+  else if(k.up)s.vel=Math.min(32,old+(old<0?16:(10.4-.18*a)+(Math.abs(slip)>.4?1.6:0))*dt);
   else s.vel*=Math.pow(.49,dt);
 
   const yawRate=k.turn&&Math.abs(s.vel)>.10

@@ -259,7 +259,7 @@ for(const [i,b] of workStops.entries()){
 blackWorld.add(sign('ROADWORKS · FOLLOW ARROWS',9.2,1.14,2.5,4.9,-84,'#64452d','#ffe09b'));
 blackWorld.add(sign('KEEP RIGHT  »',4.3,.86,4.6,2.25,-103,'#71462d','#ffe5a9'));
 blackWorld.add(sign('«  MERGE LEFT',4.85,.86,11.4,2.25,-151,'#71462d','#ffe5a9'));
-const battery=new T.Group();blackWorld.add(battery);battery.position.set(kiosk.x,.12,kiosk.z);
+const battery=new T.Group();blackWorld.add(battery);battery.position.set(kiosk.x,.20,kiosk.z);
 db(.68,.43,.49,0,.21,0,0x546465,battery);
 db(.66,.11,.46,0,.44,0,0xd8b36b,battery);
 for(const x of [-.22,.22])db(.104,.45,.51,x,.23,.01,0x3c484d,battery);
@@ -319,6 +319,13 @@ function saveCampaign(){
     careerStorage.setItem('afterhours-nysc-v1-'+character,JSON.stringify(campaign));
     careerStorage.setItem('afterhours-nysc-v1',JSON.stringify(campaign));
   }catch{}
+}
+function saveStoryCheckpoint(){
+  if(playMode!=='story'||!characterChosen||phase==='intro')return;
+  s.profile.storyCharacter=character;
+  s.profile.storyNext=chapter;
+  s.profile.checkpoint={chapter,mode:s.mode,x:s.x,z:s.z,yaw:s.yaw,route:s.route,condition:s.condition,hits:s.hits,relit:Boolean(s.relit),plan:s.plan,parkedAt:s.parkedAt,t:s.t,walkBounds:s.walkBounds};
+  saveCampaign();
 }
 const finishedService=()=>Boolean(campaign.serviceComplete||campaign.destiny&&!storyOrder.includes(campaign.storyNext));
 function openWuse(){location.href='city.html?tour=wuse2&courier='+encodeURIComponent(character);}
@@ -410,7 +417,8 @@ function tone(freq,t=.15,vol=.10,wave='triangle'){sfx.tone(freq,t,vol,wave);}
 $('sound').onclick=()=>{sfx.toggle();syncGameSound();};
 function selectChapter(id){chapter=id;chapterBase=structuredClone(campaign);}
 function updateMenu(){
-  const resume=playMode==='story'&&characterChosen&&storyOrder.includes(campaign.storyNext)&&campaign.storyNext!=='arrival';
+  const hasCheckpoint=Boolean(campaign.checkpoint&&storyOrder.includes(campaign.checkpoint.chapter));
+  const resume=playMode==='story'&&characterChosen&&((storyOrder.includes(campaign.storyNext)&&campaign.storyNext!=='arrival')||hasCheckpoint);
   for(const b of document.querySelectorAll('[data-modepick]')){
     const selected=b.dataset.modepick===playMode;b.classList.toggle('selected',selected);b.setAttribute('aria-pressed',String(selected));b.disabled=false;
   }
@@ -418,7 +426,8 @@ function updateMenu(){
   for(const b of document.querySelectorAll('[data-char]'))b.disabled=!playMode;
   $('castHint').hidden=!playMode||characterChosen;
   $('entryActions').hidden=!characterChosen;
-  $('chapterBlurb').textContent=!playMode?'Choose a mode to begin.':playMode==='quick'?blackout.blurb+(characterChosen?' Quick earnings: '+money(quickEarnings())+'.':''):resume?'Continue from '+introCopy[campaign.storyNext].title+', or start again at Jabi.':'Arrive at Jabi as a 22-year-old graduate, build contacts, and find your path through your NYSC year.';
+  const resumeCh=campaign.checkpoint?.chapter||campaign.storyNext;
+  $('chapterBlurb').textContent=!playMode?'Choose a mode to begin.':playMode==='quick'?blackout.blurb+(characterChosen?' Quick earnings: '+money(quickEarnings())+'.':''):resume?'Continue from '+introCopy[resumeCh].title+', or start again at Jabi.':'Arrive at Jabi as a 22-year-old graduate, build contacts, and find your path through your NYSC year.';
     const completed=playMode==='story'&&characterChosen&&finishedService();
   $('start').textContent=!characterChosen?'Choose your character':playMode==='quick'?'Play Quick Mission':completed?'Continue in Abuja':resume?'Continue Story':'Start Story';
   if(playMode==='story'&&characterChosen&&firstWeekPending())$('start').textContent='Continue First Week';
@@ -435,29 +444,34 @@ for(const b of document.querySelectorAll('[data-modepick]'))b.onclick=()=>{
 };
 $('cityPreview').onclick=()=>openQuickCity('explore');$('quickTaxi').onclick=()=>openQuickCity('taxi');$('wuseTour').onclick=openWuse;
 renderCareerAccount($('careerAccount'));
-function start(){
+function start(fresh=false){
   if(!characterChosen)return;
   closeDialog();
   for(const v of traffic){v.z=v.origin;v.g.position.z=v.origin;}
   if(sfx.isEnabled())sfx.unlock();
-  const profile=chapter==='arrival'||playMode==='quick'?newProfile():structuredClone(chapterBase);
+  const profile=fresh||playMode==='quick'?newProfile():structuredClone(chapterBase);
   s=buildRun(chapter,profile);
-  if(chapter==='arrival'){
+  const ck=!fresh&&playMode==='story'&&campaign.checkpoint?.chapter===chapter?campaign.checkpoint:null;
+  if(chapter==='arrival'&&!ck){
     s.profile.firstWeekId=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,7);
     if(character==='amina'){s.profile.connections++;s.profile.notes='Amina worked at the university IT desk.';}
     else{s.profile.street++;s.profile.notes='Tunde helped run weekend dispatch jobs.';}
+  }
+  if(ck){
+    Object.assign(s,{mode:ck.mode,x:ck.x,z:ck.z,yaw:ck.yaw,route:ck.route,condition:ck.condition,hits:ck.hits,relit:Boolean(ck.relit),plan:ck.plan,parkedAt:ck.parkedAt,t:ck.t,walkBounds:ck.walkBounds});
+    if(s.mode==='pickup')parcel.visible=true;else if(s.mode==='car'||s.mode==='drive')parcel.visible=false;
   }
   phase='active';paused=false;camReady=false;effect='';effectTime=0;intro.hidden=true;modal.hidden=true;parkedReturn=null;
   hud.hidden=false;$('navigation').hidden=false;$('controls').hidden=false;$('keyhint').hidden=false;$('pause').hidden=false;
   world.style.background=chapter==='arrival'?dawn:dusk;S.fog.color.setHex(chapter==='arrival'?0xc6baaa:0xe7ae94);
   envMap.apply(chapter==='arrival'?'dawn':'dusk');
-  parcel.visible=chapter==='parcel';$('profileBar').hidden=playMode==='quick';avatar.g.visible=true;release();sync(0);
+  parcel.visible=chapter==='parcel'&&!ck; $('profileBar').hidden=playMode==='quick';avatar.g.visible=true;release();sync(0);
   $('checkpoint').hidden=true;
-  if(chapter==='parcel'||chapter==='pop')openDialog(s.mode);
-  if(chapter==='blackout')message('Falmata: The market’s dark. Musa has a backup battery.');
+  if(!ck&&(chapter==='parcel'||chapter==='pop'))openDialog(s.mode);
+  if(chapter==='blackout'&&!ck)message('Falmata: The market’s dark. Musa has a backup battery.');
 }
-$('start').onclick=()=>{if(playMode==='story'&&characterChosen&&firstWeekPending()){openSurvival();return;}if(playMode==='story'&&characterChosen&&finishedService()){openCity();return;}selectChapter(playMode==='quick'?'blackout':storyOrder.includes(campaign.storyNext)?campaign.storyNext:'arrival');start();};
-$('newStory').onclick=()=>{selectChapter('arrival');start();};
+$('start').onclick=()=>{if(playMode==='story'&&characterChosen&&firstWeekPending()){openSurvival();return;}if(playMode==='story'&&characterChosen&&finishedService()){openCity();return;}const resumeCh=campaign.checkpoint?.chapter||campaign.storyNext;selectChapter(playMode==='quick'?'blackout':storyOrder.includes(resumeCh)?resumeCh:'arrival');start(false);};
+$('newStory').onclick=()=>{campaign=newProfile();chapterBase=structuredClone(campaign);selectChapter('arrival');start(true);};
 $('retry').onclick=start;
 $('checkpoint').onclick=()=>{
   if(phase!=='result'||s.chapter!=='blackout')return;
@@ -467,6 +481,7 @@ $('checkpoint').onclick=()=>{
 };
 $('menu').onclick=()=>{closeDialog();phase='intro';paused=false;camReady=false;modal.hidden=true;intro.hidden=false;hud.hidden=true;$('navigation').hidden=true;$('controls').hidden=true;$('dashboard').hidden=true;$('keyhint').hidden=true;$('pause').hidden=true;action.disabled=true;$('tag').textContent='';$('feedback').textContent='';release();$('profileBar').hidden=true;$('gridPlan').hidden=true;s=buildRun(chapter,structuredClone(campaign));updateMenu();};
 $('pause').onclick=()=>setPause(true);$('resume').onclick=()=>setPause(false);
+modal.onclick=e=>{if(e.target===modal&&paused)setPause(false);};
 function setPause(value){
   if(phase!=='active'||dialog)return;
   paused=value;release();modal.hidden=!paused;
@@ -503,6 +518,7 @@ function showLine(){
       if(dialog.mode==='luggage'){s.profile.cash+=350;$('dialogStats').textContent='+₦350 pocket change found · Bag verified';}
       else if(dialog.mode==='pickup'){s.condition=Math.min(100,s.condition+5);s.profile.street++;$('dialogStats').textContent='+1 Street smarts · Battery cells secured';}
       else if(dialog.mode==='stall'){s.profile.connections++;$('dialogStats').textContent='+1 Connection · Lantern steady for Bisi';}
+      saveStoryCheckpoint();
       dialogNext.focus({preventScroll:true});
     }});
   }
@@ -526,15 +542,15 @@ function closeDialog(){clearStoryMini();dialog=null;dialogNext.disabled=false;di
 function endConversation(){
   const mode=dialog.mode,next=nextMode[mode];closeDialog();
   if(mode==='parkGate'&&arrivalRides[s.profile.housing]){
-    s.mode='boardRide';message(arrivalRides[s.profile.housing].hint);return;
+    s.mode='boardRide';saveStoryCheckpoint();message(arrivalRides[s.profile.housing].hint);return;
   }
   if(mode==='luggage')message('Travel box collected. Head to the main gate.');
-  if(mode==='ppa'){s.mode='phoneHustle';openDialog('phoneHustle');return;}
+  if(mode==='ppa'){s.mode='phoneHustle';saveStoryCheckpoint();openDialog('phoneHustle');return;}
   if(mode==='phoneHustle'){s.t=0;message('Head to Kado Kiosk.');}
   if(mode==='pickup'){parcel.visible=false;message('Parcel secured');tone(560,.17);}
   if(mode==='supply'){message('Lantern collected');tone(480,.15);}
   if(mode==='stall'){s.relit=true;message('Bisi’s stall is lit');tone(660,.22);}
-  if(next==='win')finish(true);else s.mode=next;
+  if(next==='win')finish(true);else{s.mode=next;saveStoryCheckpoint();}
 }
 dialogNext.onclick=advanceDialog;
 function message(str){effect=str;effectTime=2.35;}
@@ -547,6 +563,7 @@ function finish(win){
     if(chapter==='lights')s.profile.connections++;
     if(chapter==='blackout'&&!s.profile.flags.includes('BLACKOUT_PAID')){s.profile.flags.push('BLACKOUT_PAID');s.profile.cash+=payout(s);s.profile.connections+=Number(s.gridTrips===0);}
     s.profile.storyNext=nextServiceMission(chapter);
+    s.profile.checkpoint=null;
     if(chapter==='pop')s.profile.serviceComplete=true;
     saveCampaign();
   }
@@ -605,6 +622,7 @@ function interact(){
     if(!readyToDeliver(s))return;
     parkedReturn={x:s.x,z:s.z,yaw:s.yaw};s.parkedAt=s.t;
     s.mode=isBlack?'diagnose':'recipient';s.x=Math.max(13.6,s.x+2.1);s.yaw=Math.PI/2;s.vel=0;s.walkBounds=marketBounds;camReady=false;
+    saveStoryCheckpoint();
     message(isBlack?'Parked. Take the battery to the amber panel.':'Parked. Falmata is by the entrance.');tone(510,.15);release();return;
   }
   if(!near(s.x,s.z,target.x,target.z,target.r))return;
@@ -617,7 +635,7 @@ function interact(){
   if(isBlack&&s.mode==='diagnose'){powerOn(s);message('Backup is in. Link the breakers in the order on the panel.');tone(440,.22);return;}
   if(s.mode==='car'){
     parkedReturn=null;
-    if(isBlack){s=garageCheckpoint(s);camReady=false;release();message('Roadworks ahead. Follow the arrows or take the bypass.');tone(390,.20);return;}s.mode='drive';s.x=parked.x;s.z=parked.z;s.yaw=0;s.vel=0;s.driveStart=s.t;
+    if(isBlack){s=garageCheckpoint(s);camReady=false;release();message('Roadworks ahead. Follow the arrows or take the bypass.');tone(390,.20);return;}s.mode='drive';s.x=parked.x;s.z=parked.z;s.yaw=0;s.vel=0;s.driveStart=s.t;saveStoryCheckpoint();
     message(s.plan==='bypass'?'Turn left at the first junction for the bypass.':'Kado Avenue straight ahead.');tone(390,.23);release();return;
   }
   openDialog(s.mode);
@@ -708,6 +726,7 @@ function view(dt){
   else{cam.position.lerp(target,1-Math.exp(-10*dt));look.lerp(follow,1-Math.exp(-10*dt));}
   cam.lookAt(look);
 }
+const storyFloorY=(x,z)=>x>100&&x<140&&z>35&&z<79?((x>=114.9&&x<=117.1)||(x>=127.1&&x<=132.5)?.15:.065):Math.abs(x)>=avenue.half?.20:0;
 let playerWalkSpeed=0;
 function sync(dt){
   const drive=s.mode==='drive';
@@ -715,7 +734,7 @@ function sync(dt){
   driver.position.set(drive?s.x:carSpot.x,drive?(s.bounce??0):0,drive?s.z:carSpot.z);selectionRing.visible=drive&&phase==='active';
   driver.rotation.order='YXZ';driver.rotation.y=-(drive?s.yaw:carSpot.yaw??0);driver.rotation.x=drive?(s.pitch??0):0;driver.rotation.z=drive?(s.roll??0):0;
   driverBeams.visible=Boolean(drive&&phase==='active'&&(s.chapter==='blackout'||s.chapter==='parcel'));
-  avatar.g.position.set(s.x,0,s.z);
+  avatar.g.position.set(s.x,storyFloorY(s.x,s.z),s.z);
   const actor=dialog?people.named[spots[dialog.mode]?.actor]?.g.position:null;
   const heading=actor?-Math.atan2(actor.x-s.x,s.z-actor.z):-s.yaw;
   avatar.g.rotation.y=dt>0?softenHeading(avatar.g.rotation.y,heading,dt):heading;
@@ -785,9 +804,14 @@ function sync(dt){
   $('tag').textContent=dialog?'':drive?(d<11&&!available?'Slow down to park':''):(available||!target||grid?'':target.name+' · '+Math.round(d)+' m');
   $('feedback').textContent=effectTime>0?effect:'';
 }
-let last=performance.now(),mapTick=0;
+let last=performance.now(),mapTick=0,storyAvgMs=16.7,storyEco=false,storySlow=0;
 function tick(now){
-  const real=clamp((now-last)/1000,0,.085);last=now;
+  const raw=Math.max(0,(now-last)/1000),real=Math.min(.45,raw);last=now;
+  if(!document.hidden){
+    storyAvgMs=storyAvgMs*.90+Math.min(250,raw*1000)*.10;
+    storySlow=storyAvgMs>42?storySlow+1:Math.max(0,storySlow-1);
+    if(!storyEco&&storySlow>=24){storyEco=true;renderer.setPixelRatio(.74);if(renderer.shadowMap)renderer.shadowMap.enabled=false;if(width&&height)renderer.setSize(width,height,false);}
+  }
   if(autoReport&&phase==='intro'&&!document.hidden){
     autoReport=false;history.replaceState(null,'',location.pathname);
     selectChapter('parcel');start();
@@ -842,7 +866,7 @@ function tick(now){
   jabi.update(crowdClock);
   const isMarket=['diagnose','grid','recipient'].includes(s.mode);
   winding.update(crowdClock,isMarket?s.x:1e4,s.z,s.relit?1:s.gridIndex?(.26+s.gridIndex*.20):s.mode==='grid'?.24:0,real);
-  optical.render(S,cam,real,s.mode==='drive'?18:7,phase==='active'&&!dialog&&!paused&&!document.hidden);
+  optical.render(S,cam,real,s.mode==='drive'?18:7,phase==='active'&&!dialog&&!paused&&!document.hidden&&!storyEco);
   if(qaRender){
     qaFrames++;
     if(!qaAt){qaAt=now;qaPaints=renderer.profile?.painted??0;}

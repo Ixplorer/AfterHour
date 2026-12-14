@@ -100,14 +100,19 @@ export function sculptedVehicle(color, {player=false,taxi=false,stripe=0x1b5e43,
   const g=new T.Group();shadow?.(0,.014,0,1.28,2.24,.41,g);
   const col=paint(color);
   const shell=mesh(g,body,col,1,1,1,0,0,0);shell.userData.bodyFinish=player;
-  // Interior cabin: seats, dashboard with glowing digital speedo cluster, center console & rotatable steering wheel.
+  // Interior cabin: seats, binnacle dashboard with gauges, center console, nav screen & steering wheel.
   const cabin=new T.Group();g.add(cabin);
   box(cabin,interiorMat,1.34,.08,1.56,0,.62,-.02);
-  box(cabin,interiorMat,1.38,.26,.42,0,.92,-.66);
-  box(cabin,material(0x16242c,.4,0,true),.36,.11,.05,-.34,.98,-.48);
-  box(cabin,material(0x52ebb9,.4,0,true),.15,.055,.02,-.34,.98,-.455);
-  box(cabin,material(0x70d0ff,.4,0,true),.16,.075,.02,0,.99,-.46);
-  const steerPivot=new T.Group();steerPivot.position.set(-.34,1.02,-.51);steerPivot.rotation.x=-.38;cabin.add(steerPivot);
+  box(cabin,interiorMat,1.38,.24,.40,0,.91,-.65);
+  box(cabin,trim,.56,.14,.18,-.34,1.02,-.58);
+  box(cabin,material(0x132028,.4,0,true),.44,.11,.05,-.34,.98,-.49);
+  box(cabin,material(0x52ebb9,.4,0,true),.13,.06,.02,-.42,.99,-.465);
+  box(cabin,material(0xffcf73,.4,0,true),.13,.06,.02,-.24,.99,-.465);
+  box(cabin,material(0x16242c,.4,0,true),.22,.12,.04,0,.97,-.48);
+  box(cabin,material(0x70d0ff,.4,0,true),.16,.075,.02,0,.98,-.46);
+  box(cabin,chrome,.52,.018,.04,0,.91,-.49);
+  box(cabin,trim,.16,.045,.03,0,1.34,-.48);
+  const steerPivot=new T.Group();steerPivot.position.set(-.34,1.01,-.50);steerPivot.rotation.x=-.38;cabin.add(steerPivot);
   box(steerPivot,trim,.25,.035,.035,0,.11,0);box(steerPivot,trim,.25,.035,.035,0,-.11,0);
   box(steerPivot,trim,.035,.25,.035,-.11,0,0);box(steerPivot,trim,.035,.25,.035,.11,0,0);
   box(steerPivot,alloys,.20,.03,.03,0,0,0);
@@ -122,9 +127,17 @@ export function sculptedVehicle(color, {player=false,taxi=false,stripe=0x1b5e43,
   const hoodPanel=new T.Group();hoodPanel.position.set(0,.94,-1.36);g.add(hoodPanel);
   box(hoodPanel,col,1.18,.04,.82,0,.02,-.10);
   // Sculpted painted roof cap + panoramic dark trim + shark-fin antenna.
-  box(g,col,1.28,.072,1.26,0,1.432,.07);
-  box(g,darkGrille,1.02,.015,.72,0,1.466,-.03);
-  mesh(g,cube,col,.046,.11,.19,0,1.48,.58).rotation.x=-.35;
+  const roofCap=new T.Group();g.add(roofCap);
+  box(roofCap,col,1.28,.072,1.26,0,1.432,.07);
+  box(roofCap,darkGrille,1.02,.015,.72,0,1.466,-.03);
+  mesh(roofCap,cube,col,.046,.11,.19,0,1.48,.58).rotation.x=-.35;
+  const paxDoor=new T.Group();paxDoor.position.set(.99,.68,.08);g.add(paxDoor);
+  if(player){
+    box(paxDoor,col,.03,.42,.82,0,.06,.42);
+    if(taxi)box(paxDoor,material(stripe),.034,.18,.80,0,.08,.42);
+    box(paxDoor,windowTint,.024,.30,.72,0,.44,.42);
+  }
+  paxDoor.visible=false;
   for(const side of [-1,1]){
     const x=side*.832;
     box(g,trim,.022,.068,2.24,x,1.022,.01);
@@ -180,7 +193,7 @@ export function sculptedVehicle(color, {player=false,taxi=false,stripe=0x1b5e43,
   }
   if(taxi){
     mesh(g,cube,taxiCrownMat(),.62,.16,.28,0,1.535,.06);
-    box(g,material(stripe),.42,.015,1.12,0,.972,-1.50).rotation.x=.125;
+    for(const sx of [-.52,.52])box(hoodPanel,material(stripe),.06,.012,1.04,sx,.046,-.12).rotation.x=.06;
   }
   if(player&&!taxi){
     const amber=material(0xf2ba6b,.56,.23);
@@ -197,9 +210,15 @@ export function sculptedVehicle(color, {player=false,taxi=false,stripe=0x1b5e43,
     frontBumper.position.y=dmg>.3?-(dmg-.3)*.06:0;
     frontBumper.rotation.z=dmg>.3?(dmg-.3)*-.045:0;
   };
+  g.userData.setDoorOpen=(open=0)=>{
+    const k=Math.max(0,Math.min(1,open));
+    paxDoor.visible=player&&k>.04;
+    paxDoor.rotation.y=-k*.62;
+  };
   g.userData.setCabinVisible=(show=true)=>{
     cabin.visible=true;
     shell.visible=true;
+    roofCap.visible=show;
   };
   g.userData.animate=(dt,speed,steer=0,braking=false)=>{
     blinkAge+=dt;

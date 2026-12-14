@@ -2,7 +2,7 @@ import {makeStreetCar,routeFromNodes} from './dist/streetLife.mjs';
 import assert from 'node:assert/strict';
 import {newCareer,restoredCareer} from './dist/career.mjs';
 import {places,streets,routeBetween,roadway,driveStep} from './dist/cityMap.mjs';
-import {quoteNextRide,quoteRideOffers,skipRideOffer,receiveRide,rideAt,takeStreetTaxi,streetDamage,tickSurvival,roughDrivingDamage} from './dist/hustles.mjs';
+import {quoteNextRide,quoteRideOffers,skipRideOffer,receiveRide,rideAt,rideMotion,takeStreetTaxi,streetDamage,tickSurvival,roughDrivingDamage} from './dist/hustles.mjs';
 import {curbZone,STOP_HOLD,STOP_SPEED,stopProgress,quoteFare,isAfterHoursMinute,roadChevrons,streetVehicleType,eligibleStreetTaxi,medicalBill,crashImpact,RidePhase} from './dist/taxiDispatch.mjs';
 import {resolvePortraitId,passengerPersona} from './dist/portraits.mjs';
 
@@ -124,4 +124,19 @@ for(let n=0;n<2;n++){
   assert.equal(done.id,'ridepaid');assert.equal(done.report.streak,n+1);
   if(n===1)assert(done.report.streakBonus>0&&streakCar.cash===start+done.report.pay);
 }
+
+// Passenger archetypes & pickup+trip totalMeters transparency.
+assert(offer1.totalMeters===Math.round(offer1.approach+offer1.meters));
+assert(passengerPersona('Chinedu').timeMult<1&&passengerPersona('Ibrahim').decelMult>1.3&&passengerPersona('Sade').fareMult>1.1);
+const execCar=newCareer({},'amina');execCar.survival.ride.enabled=true;execCar.survival.ride.serial=2;
+const execOffer=quoteNextRide(execCar,p);
+assert.equal(execOffer.name,'Sade');
+assert(execOffer.fare>quoteFare(execOffer.meters,execOffer.to.id).fare,'executive fare includes tier multiplier');
+const seniorCar=newCareer({},'tunde');seniorCar.survival.ride.enabled=true;seniorCar.survival.ride.serial=3;
+receiveRide(seniorCar,p,0);rideAt(seniorCar,seniorCar.survival.ride.trip.from,5,true);
+seniorCar.survival.ride.trip.lastSpeed=24;rideMotion(seniorCar,.5,4,0);
+const stdCar=newCareer({},'tunde');stdCar.survival.ride.enabled=true;
+receiveRide(stdCar,p,0);rideAt(stdCar,stdCar.survival.ride.trip.from,5,true);
+stdCar.survival.ride.trip.lastSpeed=24;rideMotion(stdCar,.5,4,0);
+assert(seniorCar.survival.ride.trip.comfort<stdCar.survival.ride.trip.comfort,'elderly rider reacts more sharply to harsh braking');
 console.log('Taxi dispatch, interactive ride quote/decline, multi-offer surge, clean streak bonuses, curb stops, portraits, recovery, and 20% taxi allocation passed.');
