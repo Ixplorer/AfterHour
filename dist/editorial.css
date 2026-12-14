@@ -1,0 +1,114 @@
+/* Shared typography and optical layer; no blur filters on live HUD panels. */
+:is(#game,#city){
+ --paper:#f9f2e2;--warm:#f9d1a0;--quiet:#e8e4d8;--brass:#d0aa72;--ink:#181b1f;
+ font-family:system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+#world{isolation:isolate}
+#world::after{
+ content:"";position:absolute;inset:0;pointer-events:none;z-index:1;opacity:.18;
+ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='150' viewBox='0 0 150 150'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.83' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%23b5a28e' filter='url(%23g)' d='M0 0h150v150H0z' opacity='.38'/%3E%3C/svg%3E");
+}
+#world::before{
+ content:"";position:absolute;inset:0;pointer-events:none;z-index:1;
+ background:radial-gradient(ellipse at 51% 57%,transparent 47%,#372f3e28 90%),linear-gradient(180deg,#13192419,transparent 24%,transparent 88%,#23212a1b);
+}
+#city .hud,#game #hud{color:var(--paper);text-shadow:0 1px 5px #0b1518,0 2px 9px #141b1d}
+#city .summary,#game .hud-left .objective{
+ border:0;border-inline-start:2px solid var(--brass);border-radius:0;box-shadow:none;
+ background:linear-gradient(93deg,#14191be8,#19202189 66%,#20242700);
+}
+#city .summary strong,#game .objective strong{font-weight:700;letter-spacing:-.022em}
+#city .summary small,#game .objective .eyebrow{letter-spacing:.17em;color:var(--warm)}
+#city .summary span,#game .objective small{color:var(--quiet)}
+#city #contract{color:#ffe2b5}
+#city .scores,#city .speed,#game .speed,#game #profileBar{
+ color:var(--paper);background:#181d1db8;border:0;border-block-end:1px solid #e4c38c86;
+ border-radius:2px;box-shadow:none;font-variant-numeric:tabular-nums;
+}
+#city #minimap{border:1px solid #ddc09a83;border-radius:6px;background:#172223d9;box-shadow:none}
+#city .tools button,#game .tools button{
+ border:1px solid #e3c6a368;border-radius:5px;background:#1b2426e8;box-shadow:none;color:var(--paper);font-weight:650;
+}
+#city #phoneButton.is-new{border-color:#e7ba82;color:#ffe5bd}
+#city #notification,#game #feedback{
+ background:#262321e8;color:#fbefdd;border-radius:4px;border-left:2px solid var(--brass);box-shadow:none;font-weight:580;
+}
+#city #notification{top:max(10px,env(safe-area-inset-top));bottom:auto;max-width:min(42vw,34rem);line-height:1.29}
+#city .card,#game .modalcard{
+ background:#222827f7;color:#fff5e8;border:1px solid #ae96768c;border-radius:8px;
+}
+#city .card h1{color:#f7ead2;font-weight:700;letter-spacing:-.018em}
+#city .card p{color:#e4e5dc}
+#city .card button,#city .card a{border-color:#a3997a67}
+#city .card button:focus-visible,#game button:focus-visible{outline:2px solid #ffe2ad;outline-offset:3px}
+@media(max-height:530px) and (orientation:landscape){
+ #city #notification{top:max(6px,env(safe-area-inset-top));bottom:auto;max-width:44vw;}
+}
+@media(prefers-reduced-motion:reduce){
+ :is(#game,#city) *, :is(#game,#city) *::after{animation-duration:.001ms!important;transition-duration:.001ms!important}
+}
+
+/* Scenery must not swallow taps; only game controls suppress touch scrolling. */
+#game,#city{touch-action:auto}
+:is(#game,#city) #world{pointer-events:none}
+:is(#game,#city) .tools button{pointer-events:auto}
+#game #intro{touch-action:pan-y}
+#game #intro button,#city .card button{touch-action:manipulation}
+@media(max-width:600px) and (orientation:portrait){
+ #city .hud{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:'stats stats' 'mission map' 'tools tools';gap:6px}
+ #city .hud-left{display:contents}
+ #city .summary{grid-area:mission;max-width:none;padding:6px 8px}
+ #city .status{display:contents}
+ #city .scores{grid-area:stats;justify-self:stretch;text-align:center;padding:5px 4px;font-size:.72rem}
+ #city #minimap{grid-area:map;width:82px;height:77px}
+ #city .tools{grid-area:tools;max-width:100%;flex-wrap:wrap}
+ #city .tools button{min-height:40px}
+ #city #stick{width:92px;height:92px}
+ #city .round{width:54px;height:54px}
+ #city .round.action{width:70px;height:70px}
+ #city .speed{bottom:10px;padding:4px 8px;gap:5px}
+ #city .dash-fuel{width:30px}
+ #city .keys{display:none}
+ #city #notification{max-width:min(88vw,28rem);top:max(38px,calc(env(safe-area-inset-top) + 32px));bottom:auto}
+}
+
+/* This feedback lives outside the game so a failed renderer cannot swallow it. */
+#bootStatus{position:fixed;z-index:100;inset:auto 14px max(12px,env(safe-area-inset-bottom));width:max-content;max-width:calc(100% - 28px);margin:auto;color:#fff5e8;background:#151e25f5;padding:8px 12px;border:1px solid #e8c79975;border-radius:8px;font:600 .88rem/1.4 system-ui,sans-serif}
+#bootStatus p{margin:0}
+#bootStatus[data-state=loading]{pointer-events:none}
+#bootStatus a{display:inline-block;color:#ffe0a7;padding:8px 8px 3px 0;text-underline-offset:3px}
+
+#intro #quickTaxi{margin:7px auto 0}
+#careerAccount{margin:11px auto 0;color:#eef2ec;font-size:.78rem;line-height:1.4}
+#intro #careerAccount p{margin:0 auto 4px;font-size:.78rem}
+#careerAccount a,#careerAccount button{display:inline-block;background:#192b2d;color:#ffdda4;border:1px solid #a3957370;border-radius:7px;padding:7px 9px;margin:3px;text-decoration:none}
+
+/* City dispatch keeps the route visible without covering the pedals. */
+#city #health{color:#faf0d7;padding:3px 7px;font-size:.69rem}
+#city.on-fare #minimap{width:clamp(108px,17vw,206px);height:auto;aspect-ratio:244/218;border-color:#a7dbbd}
+@media(max-height:530px) and (orientation:landscape){
+ #city.on-fare #minimap{width:clamp(94px,15vw,134px)}
+ #city #health{font-size:.60rem}
+}
+@media (max-width:600px) and (orientation:portrait){
+ #city #health{grid-area:health;justify-self:start}
+ #city .hud{grid-template-areas:'stats stats' 'mission map' 'health map' 'tools tools'}
+ #city #minimap{width:88px}
+ #city.on-fare #minimap{width:94px}
+}
+#dialogMini:empty{display:none}
+#dialogMini .minigame{margin:4px 0 10px}
+.minigame{margin:0 0 12px;padding:11px;border-radius:10px;background:#101c24;border:1px solid #88e6cb66}
+.minigame.is-done{border-color:#78f0b7;background:#132724}
+.minigame-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px}
+.minigame-status{font-size:.74rem;font-weight:800;color:#ffe2a6}
+.minigame.is-done .minigame-status{color:#8df2bf}
+.minigame-hint{font-size:.82rem;margin:0 0 8px;color:#c7d8d6}
+.minigame-work{display:grid;gap:7px}
+.minigame-meter{font-size:.8rem;font-weight:750;color:#f5d59c}
+.minigame-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.minigame-grid button{border:1px solid #7d9f9d7d;border-radius:8px;background:#243747;color:#fff5e8;padding:8px 10px;min-height:38px;text-align:left;font-weight:650}
+.minigame-grid button.is-active{background:#23584f;border-color:#8df2bf;color:#fff7e4}
+.minigame-grid button.primary{background:#26574f}
+.minigame-slider{display:grid;gap:4px;font-size:.8rem;color:#dce6e3}
+.minigame-slider input{width:100%;accent-color:#8de4c7;min-height:30px}

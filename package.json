@@ -1,0 +1,1 @@
+{"private":true,"type":"module","scripts":{"dev":"node scripts/preview-career.mjs","build":"node scripts/build-career-worker.mjs","test":"node scripts/run-tests.mjs"}}

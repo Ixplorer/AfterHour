@@ -1,0 +1,16 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#18232b"><title>After Hours: Abuja | After Service</title><link rel="stylesheet" href="city.css"><link rel="stylesheet" href="editorial.css"></head>
+<body><main id="city">
+  <div id="world"></div><div id="vignette"></div>
+  <header class="hud"><div class="hud-left"><div class="summary glass"><small id="cityLabel">AFTER HOURS / AFTER SERVICE</small><strong id="objective">After Service</strong><span id="direction"></span><span id="contract"></span></div>
+  <div class="tools"><button id="mapButton">Map</button><button id="camButton" aria-label="Switch camera mode">Cam</button><button id="journalButton">Journal</button><button id="phoneButton" hidden aria-label="Story phone messages">Phone</button><button id="ridesButton" hidden>Rides</button><button id="soundButton" aria-label="Toggle sound" aria-pressed="false">♪ Off</button><button id="pauseButton" aria-label="Pause">Ⅱ</button></div></div>
+  <div class="status"><div class="glass scores"><span id="day"></span><b id="cash"></b><span id="energy"></span></div><small id="health" class="glass" hidden></small><canvas id="minimap" class="glass" width="244" height="218" aria-label="City route map"></canvas></div></header>
+  <div id="notification" role="status" hidden></div>
+  <div class="speed glass" id="speed"><span id="gear" class="gear-pill">P</span><b id="speedNum">0</b><small>KM/H</small><span class="dash-fuel" aria-label="Fuel level"><i id="fuelBar"></i></span><small id="fuelPct">92%</small></div>
+  <div class="controls"><div class="left"><div id="stick" aria-label="Drag to steer or walk"><i></i></div><small id="stickName">STEER</small></div>
+  <div class="right"><button id="action" class="round action" disabled>Park</button><div id="pedals">
+    <button id="handbrake" class="round handbrake" aria-label="Handbrake"><b>(P)</b><small>DRIFT</small></button>
+    <button id="brake" class="round brake" aria-label="Brake or reverse"><b>Ⅱ</b><small>BRAKE</small></button>
+    <button id="gas" class="round gas" aria-label="Accelerate"><b>↑</b><small>GAS</small></button></div></div></div>
+  <div class="keys">WASD / arrows · C camera · E interact · H horn · T taxi · M map · J journal · Space handbrake</div>
+  <section class="veil" id="sheet" hidden><div class="card" role="dialog" aria-modal="true" aria-labelledby="sheetTitle"><header><div class="sheet-head"><div id="sheetPortrait" class="portrait-badge" aria-hidden="true" hidden></div><div><small id="sheetOver">YOUR CITY</small><h1 id="sheetTitle">Abuja after service</h1></div></div><button id="closeSheet" aria-label="Close">×</button></header><p id="sheetText"></p><div id="sheetBody"></div></div></section>
+</main><aside id="bootStatus" data-state="loading" aria-label="Game startup"><p id="bootMessage" role="status">Loading the game…</p><a id="bootRetry" href="" hidden>Reload game</a><a id="bootCompatibility" hidden>Try compatibility mode</a></aside><script type="module" src="boot.mjs" data-game-entry="./city.mjs"></script></body></html>

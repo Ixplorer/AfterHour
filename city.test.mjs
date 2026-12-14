@@ -1,0 +1,100 @@
+import assert from 'node:assert/strict';
+import {districts,places,streets,roadLength,routeBetween,roadway,doorFor,driveStep} from './dist/cityMap.mjs';
+import {newCareer,careerAction,districtDesk,guildOffers,offerAt,contractVariants,restoredCareer} from './dist/career.mjs';
+import {signalPhase,wuseSignals,wuseTourStart,wuseTours,advanceWuseCar} from './dist/wuseMap.mjs';
+import {CAMERA_MODES,cityDriveRig} from './dist/view.mjs';
+assert(streets.length>=34&&roadLength>8000);
+for(const a of districts)for(const b of districts){
+ const r=routeBetween(a,b);assert(r.distance>=0&&Number.isFinite(r.distance));
+ assert(r.points.every(p=>roadway(p.x,p.z)));assert(Math.abs(Math.hypot(doorFor(b).x-b.x,doorFor(b).z-b.z)-16)<1e-8);
+ for(let i=1;i<r.points.length;i++){const p=r.points[i],q=r.points[i-1];for(const t of [.2,.4,.6,.8])assert(roadway(p.x+(q.x-p.x)*t,p.z+(q.z-p.z)*t));}
+}
+console.log(streets.length+' road segments / '+roadLength+' m; all '+districts.length+' sites connected');
+const path=routeBetween(places.dispatch,places.wholesale);
+assert(path.distance>600&&path.points.length>4);
+const s={x:places.home.x,z:places.home.z,yaw:Math.PI/2,vel:0};
+for(let i=0;i<220;i++)driveStep(s,{up:true},.016);assert(s.x>50&&roadway(s.x,s.z));
+const variants=new Set();for(let i=0;i<contractVariants;i++){const g=offerAt(i);assert.notEqual(g.from,g.to);variants.add([g.title,g.from,g.to,g.tag].join());}assert.equal(variants.size,1728);
+const a=newCareer({},'amina'),t=newCareer({},'tunde');assert.equal(a.prep,'tech');assert.equal(t.prep,'');
+const act=(site,key,time)=>careerAction(a,site,key,time).id;
+assert.equal(act('secretariat','apply:civil'),'blocked');
+assert.equal(act('print','print_cv'),'cv');assert.equal(act('print','practice_admin'),'prep');
+assert.equal(act('secretariat','apply:civil'),'apply');assert.equal(act('secretariat','interview:civil:admin'),'blocked');
+act('home','sleep');assert.equal(act('secretariat','interview:civil:admin'),'interview');
+assert.equal(act('secretariat','take:civil'),'hired');assert.equal(act('secretariat','work:civil'),'shift');assert.equal(act('secretariat','work:civil'),'blocked');
+assert.equal(act('office','apply:corporate'),'apply');act('home','sleep');assert.equal(a.rentDue,6);
+assert.equal(act('office','interview:corporate:tech'),'interview');assert.equal(act('office','take:corporate'),'hired');
+const g=guildOffers(a)[0];assert.equal(act('dispatch','gig:'+g.id),'accepted');
+assert.equal(act(g.from,'pickup_gig',12),'loaded');const cash=a.cash;assert.equal(act(g.to,'drop_gig',40),'delivered');assert.equal(a.cash-cash,g.pay);assert.equal(a.gigs,1);
+for(let i=0;i<2;i++){assert.equal(act('market','stock'),'stock');assert.equal(act('wholesale','pickupstock'),'stock');assert.equal(act('market','sell:steady'),'trade');act('home','sleep');}
+assert.equal(act('market','rent'),'shop');assert.equal(act('market','trade:steady'),'sale');assert.equal(act('market','trade:steady'),'blocked');
+a.energy=21;const before=a.cash;assert.equal(act('home','meal'),'meal');assert.equal(a.cash,before-1200);assert.equal(a.energy,53);
+a.fuel=10;assert.equal(act('fuel','fuel'),'fuel');assert.equal(a.fuel,52);assert.deepEqual(restoredCareer(JSON.parse(JSON.stringify(a))),a);
+console.log('Office interview and promotion path, dispatch pay, Wuse stall, rent, meals, fuel, saves, and '+variants.size+' generated contracts passed');
+const spin={up:false,down:false,turn:0,space:false},dt=.016;
+function followRoads(from,to){
+  const car={x:from.x,z:from.z,vel:0,yaw:0};
+  const points=routeBetween(from,to).points.slice(1), first=points[0];
+  car.yaw=Math.atan2(first.x-car.x,car.z-first.z);
+  for(const q of points){
+    let reached=false;
+    for(let i=0;i<9100;i++){
+      const dx=q.x-car.x,dz=q.z-car.z,dist=Math.hypot(dx,dz);
+      if(dist<1.55){reached=true;break;}
+      const facing=Math.atan2(dx,-dz),off=Math.atan2(Math.sin(facing-car.yaw),Math.cos(facing-car.yaw));
+      const speed=Math.min(23,Math.max(1.3,Math.sqrt(dist*5.9)),Math.max(1.0,16-17*Math.abs(off)));
+      driveStep(car,{...spin,turn:Math.abs(off)>.023?Math.sign(off):0,up:car.vel<speed,space:car.vel>speed+1.2},dt);
+    }
+    assert(reached,'Failed to steer to junction '+JSON.stringify(q));
+  }
+  assert(Math.hypot(car.x-to.x,car.z-to.z)<3);
+}
+followRoads(places.home,places.secretariat);
+followRoads(places.dispatch,places.wholesale);
+console.log('Driving with multiple turns verified from Garki to Secretariat and Jabi');
+
+assert(roadway(wuseTourStart.x,wuseTourStart.z));
+for(const id of ['plaza','emab','ap','wusepark'])assert(places[id].edge?.wuse);
+assert(wuseSignals.size===4);
+for(const id of wuseSignals)for(let t=0;t<28;t+=.25)assert(!(signalPhase(id,t,'h')==='green'&&signalPhase(id,t,'v')==='green'));
+for(const ids of wuseTours){
+ const route=ids.slice(1).map((b,i)=>{const a=ids[i], edge=streets.find(e=>e.a===a&&e.b===b||e.a===b&&e.b===a);assert(edge?.wuse);return {edge,reverse:edge.a!==a};});
+ const car={route,leg:0,along:2,speed:8};
+ for(let i=0;i<3600;i++){const p=advanceWuseCar(car,.08,i*.08);assert(roadway(p.x,p.z));}
+}
+const e=streets.find(e=>e.a===42&&e.b===32), car={route:[{edge:e}],leg:0,along:e.length-13,speed:8};
+const red=Array.from({length:28},(_,i)=>i).find(t=>signalPhase(e.b,t,e.signalAxis)==='red');
+const green=Array.from({length:28},(_,i)=>i).find(t=>signalPhase(e.b,t,e.signalAxis)==='green');
+advanceWuseCar(car,.5,red);assert.equal(car.along,e.length-13);
+advanceWuseCar(car,.5,green);assert(car.along>e.length-13);
+followRoads({...wuseTourStart},places.ap);
+followRoads(places.emab,places.plaza);
+// Shallow kerb graze slides smoothly along straight and diagonal streets without dead-stopping.
+const graze={x:places.home.x,z:places.home.z+8.1,yaw:Math.PI/2+.22,vel:12};
+let grazeImpact=0;
+for(let i=0;i<30;i++)grazeImpact=Math.max(grazeImpact,driveStep(graze,{up:true},.016));
+assert(graze.vel>6&&roadway(graze.x,graze.z),'shallow kerb graze slides cleanly');
+const wuseEdge=streets.find(e=>e.wuse&&Math.abs(e.dx)>.2&&Math.abs(e.dz)>.2);
+if(wuseEdge){
+  const midX=(wuseEdge.x+wuseEdge.u)/2, midZ=(wuseEdge.z+wuseEdge.v)/2;
+  const diagYaw=Math.atan2(wuseEdge.dx,-wuseEdge.dz)+.2;
+  const diag={x:midX+(-wuseEdge.dz)*(wuseEdge.w-.2),z:midZ+(wuseEdge.dx)*(wuseEdge.w-.2),yaw:diagYaw,vel:11};
+  for(let i=0;i<20;i++)driveStep(diag,{up:true},.016);
+  assert(diag.vel>5&&roadway(diag.x,diag.z),'diagonal street kerb graze slides cleanly');
+}
+const headOn={x:places.home.x,z:places.home.z+8.25,yaw:Math.PI,vel:12};
+assert(driveStep(headOn,{up:true},.016)>3.5&&headOn.vel===0,'head-on kerb impact stops cleanly');
+// Handbrake turn induces controlled lateral drift slip that recovers cleanly on straightaway.
+const driftCar={x:places.home.x,z:places.home.z,yaw:Math.PI/2,vel:20,slip:0};
+for(let i=0;i<15;i++)driveStep(driftCar,{turn:1,space:true},.016);
+assert(Math.abs(driftCar.slip)>0.6,'handbrake turn generates lateral slip');
+for(let i=0;i<40;i++)driveStep(driftCar,{up:true,turn:0},.016);
+assert(Math.abs(driftCar.slip)<0.05,'lateral slip recovers on straightaway');
+// Shallow vehicle sideswipe deflects past traffic instead of freezing to 0 m/s.
+const swipe={x:places.home.x-1.2,z:places.home.z+2.2,yaw:Math.PI/2+.22,vel:10,slip:0};
+const obstacle=[{x:places.home.x+.7,z:places.home.z+.4,half:1.9}];
+for(let i=0;i<10;i++)driveStep(swipe,{up:true},.016,obstacle);
+assert(swipe.vel>3&&roadway(swipe.x,swipe.z),'shallow sideswipe glides past traffic');
+assert.deepEqual(CAMERA_MODES,['chase','bonnet','cockpit','cinematic']);
+assert(cityDriveRig(0,600,'chase').distance<9&&cityDriveRig(0,600,'bonnet').distance<0&&cityDriveRig(0,600,'cockpit').shoulder<0&&cityDriveRig(0,600,'cinematic').distance>12);
+console.log('Wuse 2: four signal cycles, red-light stop and release, connected traffic loops, and two driven plaza routes passed.');

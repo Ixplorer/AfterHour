@@ -1,0 +1,6 @@
+/dist/server/
+/dist/.openai/
+/dist/drizzle/
+/.local/
+/dist/api/.data/*.json
+node_modules/

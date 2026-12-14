@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#111720"><link rel="stylesheet" href="story.css"><title>After Hours: Abuja</title><meta name="description" content="Choose a quick mission or follow Amina and Tunde through their service year in a fictional Abuja."><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="mobile-controls.css"><link rel="stylesheet" href="launch.css"><link rel="stylesheet" href="editorial.css"></head>
+<body><main id="game" aria-label="After Hours Abuja">
+<div id="world"></div><div class="vignette"></div>
+<header class="hud" id="hud" hidden><div class="hud-left"><section class="objective"><div class="eyebrow">AFTER HOURS <span> / ABUJA</span></div><strong id="objective">Pick up the parcel</strong><small id="hint">Walk to the lit kiosk.</small></section><div class="tools"><button id="sound" aria-label="Toggle sound" aria-pressed="false" title="Toggle sound">♪ OFF</button><button id="pause" hidden aria-label="Pause the game">Ⅱ</button><button id="tilt" aria-pressed="false" aria-describedby="tiltStatus" hidden>TILT OFF</button><button id="zero" aria-label="Recenter tilt" hidden>RECENTER</button></div><p id="tiltStatus" role="status" hidden></p></div><section class="stats"><div class="metric"><small>TIME</small><b id="time">2:10</b></div><div class="metric"><small id="secondMetric">PARCEL</small><b id="condition">100%</b></div></section></header>
+<div id="profileBar" hidden></div><aside id="navigation" hidden><canvas id="map" width="168" height="160" aria-label="Map: orange direct route, teal bypass"></canvas><div class="mapkey"><i></i> DIRECT <i></i> BYPASS</div></aside>
+<div id="tag" aria-live="polite"></div><div id="feedback" aria-live="polite"></div>
+
+<section id="dashboard" hidden><div class="speed"><b id="speed">0</b><small>KM/H</small></div><div id="route">CHOOSE A ROUTE</div></section>
+<section id="controls" hidden aria-label="Game controls">
+  <div class="stick-group"><div id="stick" aria-label="Touch joystick: drag to move or steer"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="34"/><path d="M50 6v9m0 70v9M6 50h9m70 0h9"/></svg><span id="stickKnob"></span></div><span id="stickLabel">MOVE</span></div>
+  <div class="button-cluster">
+    <button id="action" class="round primary-action" aria-label="Pick up parcel" disabled>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 7 8-4 8 4v10l-8 4-8-4zm0 0 8 4 8-4m-8 4v10"/></svg><span id="actionLabel">TALK</span>
+    </button>
+    <div class="drive-buttons" id="driveButtons" hidden>
+      <button class="round handbrake" data-k="space" aria-label="Handbrake"><span>(P)</span><small>HANDBRAKE</small></button>
+      <button class="round brake" data-k="down" aria-label="Brake or reverse"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14m8-14v14"/></svg><small>BRAKE / REV</small></button>
+      <button class="round gas" data-k="up" aria-label="Accelerate"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 14 7-7 7 7m-14 5 7-7 7 7"/></svg><small>GAS</small></button>
+    </div>
+  </div>
+</section><div class="keyhint" id="keyhint" hidden>WASD / arrows to move · E interact · Space handbrake · Esc pause</div>
+<section id="intro" class="overlay" aria-label="After Hours: Abuja main menu">
+<div class="launch-stage">
+<div class="introcard">
+  <div class="brand">A FICTIONAL ABUJA</div>
+  <h1>AFTER<br>HOURS<span>.</span></h1>
+  <div class="subtitle">ABUJA / THE SERVICE YEAR</div>
+  <div class="chapters mode-picker" role="group" aria-label="Choose how to play">
+    <button type="button" aria-pressed="false" data-modepick="quick" disabled><small>JUMP STRAIGHT IN</small>Quick Mission</button>
+    <button type="button" aria-pressed="false" data-modepick="story" disabled><small>FOLLOW THE NYSC YEAR</small>Story Mode</button>
+  </div>
+  <p id="chapterBlurb">Choose a mode to begin.</p>
+  <p id="castHint" role="status" hidden>Choose Amina or Tunde.</p>
+  <div class="entry-actions" id="entryActions" hidden><button id="start" class="primary" disabled>Choose your character</button><button id="newStory" type="button" hidden>New story</button></div>
+  <button id="cityPreview" class="secondary" hidden>Explore Abuja</button>
+  <button id="wuseTour" class="secondary" hidden>Test drive Wuse 2</button>
+  <button id="quickTaxi" type="button" class="secondary" hidden>Taxi / Ride-hailing</button>
+  <div id="careerAccount" hidden></div>
+  <div class="introkeys">Landscape gives you a wider view. On computer: WASD or arrow keys.</div>
+</div>
+<div id="characters" class="characters" role="group" aria-label="Choose your character">
+  <button type="button" class="cast-card" data-char="amina" aria-pressed="false" disabled>
+    <img src="art/amina-launch.webp" alt="" width="280" height="800" decoding="async" draggable="false">
+    <span class="cast-nameplate"><strong>Amina</strong><small>Tech &amp; market contacts</small></span>
+  </button>
+  <button type="button" class="cast-card" data-char="tunde" aria-pressed="false" disabled>
+    <img src="art/tunde-launch.webp" alt="" width="319" height="800" decoding="async" draggable="false">
+    <span class="cast-nameplate"><strong>Tunde</strong><small>Driving &amp; dispatch contacts</small></span>
+  </button>
+</div>
+</div>
+</section>
+<aside id="gridPlan" aria-label="Market circuits" hidden><strong id="gridCount"></strong><span id="gridOrder"></span></aside><section id="modal" class="overlay" hidden><div class="modalcard"><div class="brand"><span></span> AFTER HOURS / ABUJA</div><h2 id="resultTitle">Paused</h2><p id="resultBody"></p><div id="resultMetrics"></div><button id="resume" class="primary">Resume</button><button id="checkpoint" class="primary" hidden>Retry from the car</button><button id="retry" class="secondary">Restart mission</button><button id="menu" class="secondary">Main menu</button></div></section>
+<section id="conversation" class="overlay dialogue" role="dialog" aria-modal="true" aria-labelledby="dialogName" hidden>
+<div class="dialog-card">
+<div class="dialog-top"><div id="dialogPortrait" class="portrait-badge" aria-hidden="true"></div><div><span id="dialogName"></span><span id="dialogRole"></span></div></div>
+<p id="dialogLine" aria-live="polite"></p><div id="dialogStats" role="status"></div><div id="dialogMini"></div>
+<div id="dialogChoices" class="dialog-choices"></div>
+<div class="dialog-footer"><span id="dialogProgress"></span><button id="dialogNext" class="primary" type="button">Continue</button></div>
+</div></section>
+<noscript>This game needs JavaScript.</noscript></main><aside id="bootStatus" data-state="loading" aria-label="Game startup"><p id="bootMessage" role="status">Loading the game…</p><a id="bootRetry" href="" hidden>Reload game</a><a id="bootCompatibility" hidden>Try compatibility mode</a></aside><script type="module" src="boot.mjs" data-game-entry="./game.mjs"></script></body></html>

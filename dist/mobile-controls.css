@@ -1,0 +1,37 @@
+/* Original arcade HUD: translucent thumbstick and a separate right-thumb action cluster. */
+#controls{z-index:3;align-items:end;left:max(16px,env(safe-area-inset-left));right:max(16px,env(safe-area-inset-right));bottom:max(17px,env(safe-area-inset-bottom));opacity:1}
+.stick-group{display:grid;justify-items:center;gap:4px;color:#eceee5;font-size:10px;font-weight:850;letter-spacing:.14em;text-shadow:0 2px 5px #151922}
+#stick{position:relative;width:116px;height:116px;border-radius:50%;pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none;background:#0e152395;border:1px solid #e6ebed64;box-shadow:inset 0 0 0 4px #e6ebed16,0 5px 19px #050a188f}
+#stick svg{position:absolute;inset:7%;width:86%;height:86%;fill:none;stroke:#e7ede74f;stroke-width:1.3;pointer-events:none}
+#stickKnob{position:absolute;left:50%;top:50%;width:48px;height:48px;border-radius:50%;transform:translate(calc(-50% + var(--sx,0px)),calc(-50% + var(--sy,0px)));pointer-events:none;border:1px solid #dbe3e9ab;background:radial-gradient(at 40% 25%,#b9c4cc9c,#283747eb);box-shadow:0 3px 10px #010714a2,inset 0 0 0 4px #c4d0db25}
+#stick.active #stickKnob{border-color:#9ef5dd;box-shadow:0 0 12px #69efd56a}
+.button-cluster{position:relative;display:flex;align-items:end;gap:9px}
+.drive-buttons{display:flex;align-items:end;gap:8px}
+.round,#controls #action{position:relative;inset:auto;transform:none;display:grid;place-content:center;justify-items:center;gap:2px;min-width:54px;width:54px;height:54px;max-width:none;border-radius:50%;pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none;padding:0;color:#f6f1df;background:#101827a8;border:1px solid #e6ebed70;box-shadow:inset 0 0 0 3px #e6ebed14,0 6px 14px #080d1777;font-weight:850;font-size:16px}
+.round svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.round small,#actionLabel{font-size:8px;font-weight:900;letter-spacing:.06em;white-space:nowrap;pointer-events:none}
+.round.active{background:#536b80;transform:scale(.94);border-color:#f0fff5}
+.round.gas{width:66px;height:66px;background:#cd8a39e5;color:#20170d;border-color:#ffdeb3}
+.round.gas.active{background:#ffcb7c}
+.round.brake{background:#354255d6}
+.round.handbrake{width:53px;height:53px;margin-bottom:27px}
+#controls #action{width:70px;height:70px;background:#327460e5;border-color:#a8f3df;pointer-events:auto}
+#controls #action:disabled{opacity:.33;pointer-events:none}
+#controls:has(#driveButtons:not([hidden])) #action{position:absolute;right:6px;bottom:78px;width:55px;height:55px}
+#controls #action:not(:disabled):active{background:#5baf94}
+#dashboard:has(~#action:not([hidden])),#dashboard{bottom:max(42px,calc(env(safe-area-inset-bottom) + 36px))}
+.hud-left .tools{max-width:100%;flex-wrap:wrap}
+#tilt[aria-pressed=true],#zero:hover{border-color:#72e3cb;background:#193b3b;color:#bdf5e5}
+#tiltStatus{margin:4px 0 0;padding:5px 8px;max-width:260px;width:max-content;border-radius:8px;background:#101822e8;color:#d9efe8;font-size:12px;line-height:1.25}
+@media (orientation:landscape) and (max-height:530px){
+  #controls{bottom:max(9px,env(safe-area-inset-bottom));left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right))}
+  #stick{width:96px;height:96px} #stickKnob{width:41px;height:41px}
+  .hud{top:max(8px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right))}
+  .objective{padding:6px 9px}.objective strong{font-size:.97rem}.objective small{margin-top:3px}
+  .hud-left .tools{margin-top:4px}.tools button{min-height:31px;padding:4px 7px;font-size:11px}
+  #navigation{top:max(61px,calc(env(safe-area-inset-top) + 53px))}
+  #map{width:78px;height:74px}#dashboard{bottom:max(8px,env(safe-area-inset-bottom))}
+  .speed b{font-size:1.25rem}.keyhint{display:none!important}#feedback{top:29%}
+  .overlay{background:linear-gradient(90deg,#10141eee,#14192799 52%,#10142110)}
+}
+@media(pointer:fine) and (min-height:531px){#controls{opacity:.82}}

@@ -1,0 +1,52 @@
+.chapters{display:flex;gap:7px;margin:10px 0 0;max-width:410px}
+.chapters button{flex:1;text-align:left;padding:8px 9px;min-height:44px;background:#182332d9;border:1px solid #e6ebed45;border-radius:9px;color:#eff0e9;font-size:.85rem;font-weight:800;line-height:1.13}
+.chapters button small{display:block;margin-bottom:4px;font-size:.59rem;letter-spacing:.12em;color:#d0a570}
+.chapters .selected{background:#224541f7;border-color:#a7e8d4}
+#chapterBlurb{margin:8px 0}
+#conversation{z-index:8;align-items:flex-end;justify-content:center;background:linear-gradient(0deg,#0b101bc8,#0b101b16 43%,#0b101b05);padding:12px max(14px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
+.dialog-card{background:#141c27f5;color:#fff0d7;max-width:680px;width:100%;border:1px solid #a1b8bb65;border-left:3px solid #8bead5;border-radius:13px;padding:13px 15px;box-shadow:0 8px 23px #1118}
+.dialog-top{display:flex;align-items:center;gap:11px;flex-wrap:wrap;font-size:1rem;font-weight:850}
+.dialog-top > div:not(.portrait-badge){display:flex;align-items:baseline;gap:9px;flex-wrap:wrap}
+.portrait-badge{width:52px;height:52px;border-radius:12px;border:2px solid #8bead5;overflow:hidden;flex:0 0 auto;background:#192832;box-shadow:0 4px 12px #070d1466}
+.portrait-badge img,.portrait-badge svg{display:block;width:100%;height:100%;object-fit:cover;object-position:center 8%}
+#dialogRole{font-size:.75rem;color:#93c2bd;font-weight:700}
+#dialogLine{font-size:1.02rem;line-height:1.32;margin:5px 0 9px;max-width:62ch}
+.dialog-footer,.dialog-choices{display:flex;gap:8px;align-items:center;justify-content:space-between}
+#dialogProgress{color:#adb8c4;font-size:.74rem}#dialogNext{width:auto;min-width:108px;min-height:42px}
+.dialog-choices:empty{display:none}
+.dialog-choices button{flex:1;min-height:42px;border:1px solid #98dbcd90;border-radius:8px;background:#245650;color:#fff0d7;font-size:.9rem;font-weight:700;padding:7px 9px}
+@media (max-height:460px) and (orientation:landscape){
+  .introcard{width:min(430px,70vw)}.introcard h1{font-size:clamp(2.9rem,8vw,4rem);margin:8px 0 5px}.introcard .brand{font-size:.62rem}
+  .chapters{margin-top:5px}.characters{margin:7px 0}.introkeys{margin-top:6px}
+  .dialog-card{padding:8px 12px}#dialogLine{font-size:.94rem}
+}
+
+#game:has(#conversation:not([hidden])) :is(#hud,#navigation,#controls,#dashboard,#feedback,#keyhint){visibility:hidden}
+.chapters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+#profileBar{position:absolute;top:max(161px,calc(env(safe-area-inset-top) + 145px));left:max(14px,env(safe-area-inset-left));border:1px solid #e4eae84a;border-radius:8px;background:#121c2ae8;padding:6px 9px;color:#d9edde;font-size:.72rem;font-weight:700;pointer-events:none}
+#dialogStats{color:#a0e7c7;font-size:.78rem;font-weight:750;margin-bottom:6px}
+#dialogStats:empty{display:none}
+#conversation[data-remote="true"]{background:#101826e8;align-items:center}
+.dialog-choices{flex-wrap:wrap}
+.dialog-choices button{flex:1 0 125px}
+#game:has(#conversation:not([hidden])) #profileBar{visibility:hidden}
+@media (max-height:460px) and (orientation:landscape){
+  .introcard h1{font-size:clamp(2.2rem,7vw,3rem);line-height:.87;margin:4px 0 2px}
+  .subtitle{font-size:.66rem}
+  .chapters button{min-height:34px;padding:4px 7px}.chapters button small{margin-bottom:2px}
+  #chapterBlurb{margin:4px 0;font-size:.8rem}
+  #profileBar{top:max(118px,calc(env(safe-area-inset-top) + 106px))}
+}
+
+.mode-picker button{font-size:1.01rem;padding:10px;min-height:58px}
+.mode-picker button small{color:#e0ba8c}
+.entry-actions{display:flex;align-items:center;gap:8px}
+#newStory{min-height:42px;padding:5px 11px;border:1px solid #d5dbd070;background:#202b3a;color:#f7eddb;border-radius:8px}
+#gridPlan{position:absolute;left:50%;top:16px;transform:translateX(-50%);z-index:3;width:max-content;max-width:90%;padding:7px 12px;border-radius:10px;background:#151f2bf0;border:1px solid #78d5be88;color:#efe5d3;text-align:center;pointer-events:none}
+#gridPlan strong,#gridPlan span{display:block;font-size:.79rem}#gridPlan span{margin-top:3px;color:#bce7dd}
+@media (max-height:480px) and (orientation:landscape){#gridPlan{top:auto;bottom:20px}.mode-picker button{min-height:38px;padding:5px 8px}}
+
+#entryActions #start:disabled{opacity:.58;cursor:default}
+#cityPreview{margin-top:6px;font-size:.85rem;background:#1c3a40}
+#characters{flex-wrap:wrap}
+#characters button{min-height:43px}
