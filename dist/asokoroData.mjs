@@ -16,34 +16,34 @@ export const asokoroContacts={
 };
 const go=(label,next)=>({id:'continue',label,next});
 const desk={
- hannah:{contact:'hannah',objective:'Meet Hannah at Garden Estate Desk',line:'Ada said you brought the traders in before the noise started. Good. Two offices filed different copies of the same order. I can get you a reference number, not a favour.',choices:[go('Take the reference number','register')]},
- kemi:{contact:'kemi',objective:'Meet Kemi at City Desk Annex',line:'Zainab sent me the correction you got signed. Now the people who filed the missing names say there were two versions of the order. Can you get us the registered copy?',choices:[go('Take the signed correction','register')]}
+ hannah:{contact:'hannah',objective:'Meet Hannah at Garden Estate Desk',line:'Ada told me you settled Jabi without waking a single siren. Impressive. Now dirty brokers in Maitama just planted cloned land-use orders to freeze your supply stops. I can hand you an inside reference number—stay invisible.',choices:[go('Take the backchannel reference','register')]},
+ kemi:{contact:'kemi',objective:'Meet Kemi at City Desk Annex',line:'Zainab sent your Jabi exposure straight to our night desk. Now Asokoro middlemen claim two rival orders overwrite your bays. Pull the registered master copy before they bury it.',choices:[go('Take the press inquiry file','register')]}
 };
 export const asokoroArc=[
- {id:'wrong-copy',title:'The Wrong Copy',pay:4300,energy:5,next:'before-the-bell',steps:{
-  ...desk,register:{contact:'ladan',objective:'Request the dated registry entry',line:'Both copies have a stamp. Only one has the date it actually entered the register. Look at the entry, not the letterhead. Here; make sure you read it properly.',choices:[go('Read the dated entry',null)]}
+ {id:'wrong-copy',title:'The Forged Gazette',pay:4300,energy:5,next:'before-the-bell',steps:{
+  ...desk,register:{contact:'ladan',objective:'Pull the dated master entry at Records',line:'Every shark in Abuja can print shiny letterhead. Only one book shows the ink date that holds in court. Read it carefully—this signature traps whoever forged against you.',choices:[go('Lock in the dated entry',null)]}
  }},
- {id:'before-the-bell',title:'Before the Bell',pay:6200,energy:8,next:'on-the-record',from:'load',sender:'ladan',steps:{
-  load:{contact:'ladan',objective:'Collect the exhibit folder at Records',line:'The clerk can add the exhibit before the bell. The water on that road has already ruined one copy; these sheets are loose. Give yourself space and don’t rush the turns.',choices:[go('Load the exhibit folder','deliver')]},
-  deliver:{contact:'ngozi',objective:'Bring the exhibit to Hearing House intact',line:'You made it. Leave the folder here, flat. I’ll check the pages before anybody starts arguing about what they say.',choices:[go('Hand over the folder',null)]}
+ {id:'before-the-bell',title:'Race the Bell',pay:6200,energy:8,next:'on-the-record',from:'load',sender:'ladan',steps:{
+  load:{contact:'ladan',objective:'Grab the loose exhibit dossier at Records',line:'Dirty fixers want Hearing House locked before you arrive. These sheets are loose and wet weather’s outside—drive fast, take Asokoro bends silky smooth, zero impacts.',choices:[go('Stash the loose dossier','deliver')]},
+  deliver:{contact:'ngozi',objective:'Land the dossier at Hearing House intact',line:'Crisp paper, cold nerves. Lay it flat before the syndicate lawyers walk in claiming nothing arrived.',choices:[go('Hand over the dossier',null)]}
  },delivery:{seconds:105,minimum:45,retry:'Records Room'}},
- {id:'on-the-record',title:'On the Record',pay:8100,energy:6,next:null,from:'read',sender:'ngozi',steps:{
-  read:{contact:'ngozi',objective:'Compare the two entries with Ngozi',line:'Entry 12 opens a review. Entry 21 closes it, but 21 was withdrawn. People keep quoting the bigger number as if it’s the latest decision. Which entry is still valid?',choices:[
-   {id:'12',label:'Entry 12: review open',next:'decision'},
-   {id:'21',label:'Entry 21: review closed',feedback:'Ngozi: That one was withdrawn. Read the entries again; which order is still in force?'}
+ {id:'on-the-record',title:'Clean Suit, Open War',pay:8100,energy:6,next:null,from:'read',sender:'ngozi',steps:{
+  read:{contact:'ngozi',objective:'Expose the planted closure trap with Ngozi',line:'Somebody slipped two numbers into the record: Entry 12 opens the fraud review; Entry 21 claims the case was slammed shut—but 21 was quietly pulled last week. Rivals are bluffing with the fake close. Which entry actually holds?',choices:[
+   {id:'12',label:'Entry 12: review stays active',next:'decision'},
+   {id:'21',label:'Entry 21: review closed',feedback:'Ngozi: That’s the cartel decoy—21 was withdrawn. Read both lines again before we seal the room.'}
   ]},
-  decision:{contact:'ngozi',objective:'Tell Ngozi how to release the correction',line:'We can publish a redacted summary, or send the signed record to the oversight committee first. Either way, nobody’s home address goes into a public document.',choices:[
-   {id:'publish',label:'Publish the redacted summary',next:null,flag:'asokoro-public-summary',ending:true},
-   {id:'review',label:'Send the signed record for review',next:null,flag:'asokoro-committee-review',ending:true}
+  decision:{contact:'ngozi',objective:'Choose your Asokoro power play',line:'You’ve got dirty gatekeepers dead to rights. Seal a quiet committee accord protecting your assets behind closed doors, or release the redacted file and watch the middlemen tear each other apart.',choices:[
+   {id:'publish',label:'Leak the redacted file (Burn the cartel)',next:null,flag:'asokoro-public-summary',ending:true},
+   {id:'review',label:'Seal quiet committee accord (Play the clean suit)',next:null,flag:'asokoro-committee-review',ending:true}
   ]}
  }}
 ];
-export const asokoroWork={id:'file-run',title:'Desk-to-Desk File Run',pay:2800,energy:4,from:'pickup',sender:'ladan',
+export const asokoroWork={id:'file-run',title:'After-Hours Retainer Run',pay:2800,energy:4,from:'pickup',sender:'ladan',
  delivery:{seconds:105,minimum:45,retry:'Records Room'},steps:{
-  pickup:{contact:'ladan',objective:'Pick up today’s file bag at Records',line:'Just the internal bag today. The hearing clerk will log it and sign your delivery slip.',choices:[go('Load today’s file bag','deliver')]},
-  deliver:{contact:'ngozi',objective:'Deliver today’s file bag to Hearing House',line:'Right on time. Here’s your signed slip.',choices:[go('Collect the signed delivery slip',null)]}
+  pickup:{contact:'ladan',objective:'Collect sealed evening retainer pouch',line:'High-level Asokoro cover pouch—zero markings on the outside, drop it clean at Crescent Hearing House.',choices:[go('Stash sealed retainer','deliver')]},
+  deliver:{contact:'ngozi',objective:'Deliver sealed pouch to Hearing House',line:'Untouched and ahead of time. Your Asokoro cut is wired.',choices:[go('Collect signed settlement slip',null)]}
  }};
 export const asokoroEndings={
- publish:{sender:'kemi',text:'The summary’s up, names and addresses removed. The traders are quoting the decision now, not the rumour.'},
- review:{sender:'hannah',text:'The committee logged the signed record this morning. They’ve asked the traders to bring a representative. This time they have to hear them.'}
+ publish:{sender:'kemi',text:'Front page by dawn—not your name on it, just theirs. Three crooked brokers locked themselves in their villas, and Airport Road dispatchers are asking to meet the boss.'},
+ review:{sender:'hannah',text:'The committee sealed the room in your favour before breakfast. No headlines, pure leverage—now Airport Road estate chiefs want you to straighten out their corridor.'}
 };

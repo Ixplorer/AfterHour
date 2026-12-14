@@ -8,7 +8,7 @@ import {tactileLightingRig,skyState} from './tactileLighting.mjs';
 import {createSkyEnvironment} from './environment.mjs';
 import {makeMiniatureLens} from './miniatureLens.mjs';
 import {createSurrealInstallation,slidePastFootprint} from './surrealWorld.mjs';
-import {advanceCityStory,cityWork,postingReady,storyTarget} from './storyFlow.mjs';
+import {advanceCityStory,cityWork,postingReady,storyTarget,storyArcSummary,empireTier} from './storyFlow.mjs';
 import {asokoroContacts,asokoroArc} from './asokoroData.mjs';
 import {asokoroOpen,asokoroOffer,asokoroInbox,asokoroMission,asokoroStep,asokoroTarget,startAsokoro,abandonAsokoro,tickAsokoro,noteAsokoroImpact,asokoroAt} from './asokoro.mjs';
 import {lugbeContacts,lugbeArc} from './lugbeData.mjs';
@@ -156,7 +156,7 @@ syncSoundButton();
 $('soundButton').onclick=()=>{sfx.toggle();syncSoundButton();};
 const wakeAudio=()=>{if(sfx.isEnabled())sfx.unlock();};
 window.addEventListener('pointerdown',wakeAudio,{passive:true});
-let touchId=null,rect=null;
+let touchId=null,rect=null,honkPulse=0,trafficHornWait=0;
 const enabled=()=>!layer&&!document.hidden&&!crash;
 function release(){
   for(const k in keys)keys[k]=false;for(const k in touch)touch[k]=false;joy.x=joy.y=0;
@@ -175,7 +175,7 @@ window.addEventListener('keydown',e=>{
   if(e.repeat||crash)return;
   if(e.code==='KeyC'&&!layer)cycleCamera();
   if(e.code==='KeyE'&&enabled())interact();
-  if(e.code==='KeyH'&&enabled()&&mode==='drive')sfx.playSfx('horn');
+  if(e.code==='KeyH'&&enabled()&&mode==='drive'){sfx.playSfx('horn');honkPulse=.65;}
   if(e.code==='KeyT'&&enabled()&&nearTaxi())hijackTaxi();
   if(e.code==='KeyM')layer==='map'?closeSheet():showMap();
   if(e.code==='KeyJ')layer==='journal'?closeSheet():showJournal();
@@ -333,15 +333,18 @@ function lakeResult(r){
   else if(r.ok)sfx.playSfx('pickup');
   else if(r.ok===false)sfx.playSfx('fail');
   const summary=r.text.replace(/ New phone message\.$/,'');
-  notify(follow?summary+' '+follow.text:r.text,r.finished?9:5);
+  const arc=storyArcSummary(career), emp=empireTier(career);
+  const escalate=r.finished&&!storyBusy()&&arc.complete?' · Abuja After-Hours Crown claimed ('+emp.title+')!':
+    follow?' · '+arc.actLabel+': '+follow.text:'';
+  notify(follow?summary+escalate:r.text+(r.finished&&arc.complete?' — Abuja After-Hours Crown claimed!':''),r.finished?9:5);
 }
 function storyBusy(){return Boolean(career.lakefront.run||career.asokoro.run||career.lugbe?.run);}
 function showLugbePhone(){
- const s=career.lugbe,m=lugbeOffer(career),message=lugbeInbox(career);
- const body=sheet('phone',m?.title??'Messages','PHONE',
+ const s=career.lugbe,m=lugbeOffer(career),message=lugbeInbox(career),arc=storyArcSummary(career),emp=empireTier(career);
+ const body=sheet('phone',m?.title??'Messages',arc.actLabel,
    message?lugbeContacts[message.sender].name+': '+message.text:'No unread messages.',message?lugbeContacts[message.sender].name:career.character);
  if(!body)return;
- body.append(element('p',s.runs+' corridor dispatch runs'));
+ body.append(element('p',emp.title+' · '+s.runs+' corridor runs · '+arc.stakes));
  const list=element('div',null,'actions');body.append(list);
  if(s.run){
    list.append(button('Track current objective',()=>{mark(lugbeTarget(s));closeSheet();},'primary'));
@@ -372,11 +375,11 @@ function lugbeMeeting(id,feedback){
 }
 function showAsokoroPhone(archive=false){
  if(archive!==true&&lugbeOpen(career)&&!career.asokoro.run&&!career.lakefront.run){showLugbePhone();return;}
- const s=career.asokoro,m=asokoroOffer(career),message=asokoroInbox(career);
- const body=sheet('phone',m?.title??'Messages','PHONE',
+ const s=career.asokoro,m=asokoroOffer(career),message=asokoroInbox(career),arc=storyArcSummary(career),emp=empireTier(career);
+ const body=sheet('phone',m?.title??'Messages',arc.actLabel,
     message?asokoroContacts[message.sender].name+': '+message.text:'No unread messages.',message?asokoroContacts[message.sender].name:career.character);
  if(!body)return;
- body.append(element('p',s.runs+' signed file runs'));
+ body.append(element('p',emp.title+' · '+s.runs+' Asokoro retainer runs · '+arc.stakes));
  const list=element('div',null,'actions');body.append(list);
  if(s.run){
    list.append(button('Track current objective',()=>{mark(asokoroTarget(s));closeSheet();},'primary'));
@@ -410,11 +413,11 @@ function showPhone(archive=false){
   if(!lakeAllowed)return;
   if(archive!==true&&lugbeOpen(career)&&!career.lakefront.run&&!career.asokoro.run){showLugbePhone();return;}
   if(archive!==true&&asokoroOpen(career)&&!career.lakefront.run){showAsokoroPhone(true);return;}
-  const s=career.lakefront,m=lakeMission(s.run?.id??s.next),msg=lakeInbox(s);
-  const body=sheet('phone',m?.title??'Messages','PHONE',
+  const s=career.lakefront,m=lakeMission(s.run?.id??s.next),msg=lakeInbox(s),arc=storyArcSummary(career),emp=empireTier(career);
+  const body=sheet('phone',m?.title??'Messages',arc.actLabel,
     msg?contacts[msg.sender].name+': '+msg.text:'No new messages.',msg?contacts[msg.sender].name:career.character);
   if(!body)return;
-  const stats=element('p','Attention '+Math.round(s.heat_level)+'/100 · Local respect '+s.respect);
+  const stats=element('p',emp.title+' · Heat '+Math.round(s.heat_level)+'/100 · Respect '+s.respect+' · '+arc.stakes);
   body.append(stats);
   const list=element('div',null,'actions');
   if(s.run){
@@ -446,10 +449,20 @@ function lakeMeeting(id){
   list.append(button('Go back outside',closeSheet));body.append(list);
 }
 function showJournal(){
-  const body=sheet('journal',standing(career),firstWeek?'YOUR FIRST WEEK':'LIFE AFTER NYSC','Your opportunities and decisions are saved on this browser.');
+  const arc=storyArcSummary(career),emp=empireTier(career);
+  const body=sheet('journal',standing(career),firstWeek?'PROLOGUE · YOUR FIRST WEEK':arc.actLabel,emp.summary);
   if(!body)return;
+  if(lakeAllowed&&!firstWeek){
+    const banner=element('p',arc.title+' — '+arc.stakes+(emp.nextTitle?' Next rank: '+emp.nextTitle+'.':' Peak rank reached.'));
+    body.append(banner);
+    if(arc.target&&places[arc.target]){
+      const acts=element('div',null,'actions');
+      acts.append(button('Pin Story Lead: '+places[arc.target].name,()=>{mark(arc.target);closeSheet();notify('Story route pinned: '+places[arc.target].name);},'primary'));
+      body.append(acts);
+    }
+  }
   const list=element('ul',null,'journal');
-  if(career.survival.discovered.length<10)body.append(element('p','Empty storefronts won’t offer work. Park and speak to staff at plazas, the clinic, workshops, and other marked buildings. Watch for signs down the side lanes.'));
+  if(career.survival.discovered.length<10)body.append(element('p','Park and step out at plazas, repair bays, clinics, and gates across Abuja—new backchannel work unlocks where you show your face.'));
   for(const entry of [
     ngn(career.cash)+' cash · Day '+career.day+' · '+career.energy+'% energy · '+Math.round(career.fuel)+'% fuel',
     'Rent due on day '+career.rentDue+(career.debt?' · Outstanding '+ngn(career.debt):''),
@@ -794,7 +807,10 @@ function hud(){
     $('direction').textContent=courtyardTask.drop.active?'Carry items back to the glowing green bay':'Walk to the glowing crates ('+courtyardTask.carried+'/'+courtyardTask.items.length+')';
     $('contract').textContent=courtyardTask.carried+'/'+courtyardTask.items.length+' collected';
   }else if(career.order)$('contract').textContent='Stock: '+career.order.item+' · '+(career.order.stage==='sell'?'Return to Wuse':'Collect at Jabi');
-  else $('contract').textContent=firstWeek&&career.survival.housed?'Next: report to Unity House for your posting':'';
+  else if(lakeAllowed&&!firstWeek){
+    const arc=storyArcSummary(career),emp=empireTier(career);
+    $('contract').textContent=arc.actLabel.split(' · ')[0]+' · '+arc.title+' · '+emp.title;
+  }else $('contract').textContent=firstWeek&&career.survival.housed?'Next: report to Unity House for your posting':'';
   drawMap(mctx);
 }
 let frame=performance.now();
@@ -805,7 +821,7 @@ function loop(now){
   const ctl=controlsFor(keys,touch,joy,allowTilt?tilt*.63:0,mode==='drive');
   actor.walkSpeed=0;
   if(active){
-    elapsed+=dt;career.minute+=dt*.67;mapAge+=dt;hitCooldown-=dt;noticeT-=dt;saveAge+=dt;shake=Math.max(0,shake-dt*3.4);
+    elapsed+=dt;career.minute+=dt*.67;mapAge+=dt;hitCooldown-=dt;noticeT-=dt;saveAge+=dt;shake=Math.max(0,shake-dt*3.4);honkPulse=Math.max(0,honkPulse-dt);trafficHornWait=Math.max(0,trafficHornWait-dt);
     if(lakeAllowed){const end=tickLake(career,elapsed,dt)??tickAsokoro(career,elapsed)??tickLugbe(career,elapsed);if(end)lakeResult(end);}
     const expired=tickSurvival(career,elapsed);if(expired)handleSurvival(expired);
     if(noticeT<=0)$('notification').hidden=true;
@@ -895,7 +911,8 @@ function loop(now){
     const zone=taxiZone();const target=mode==='walk'&&walkSite?doorFor(walkSite):zone??waypoint;
     actor.vehicle=career.survival.carMode;const ride=career.survival.ride.trip;
     const hp=career.survival.carMode==='seyi'?career.survival.ride.health:career.survival.vehicleHealth;
-    world.update(active?dt:0,elapsed,actor,mode,layer==='talk'?walkSite?.id:null,target,active?ctl:{turn:0,straight:0},{zone,pickup:ride?.stage==='pickup'?places[ride.from]:null,board:stopHold/STOP_HOLD,path:ride?.stage==='drop'?route?.points:null,crash,headlights:beamsOn,taskSites:!freePlay?availableTaskSites(career):null,courtyard:courtyardTask,camMode:mode==='drive'?camMode:'chase',carHealth:hp});
+    const taxiHail=career.survival.carMode==='taxi'&&career.survival.ride.enabled&&!ride;
+    world.update(active?dt:0,elapsed,actor,mode,layer==='talk'?walkSite?.id:null,target,active?ctl:{turn:0,straight:0},{zone,pickup:ride?.stage==='pickup'?places[ride.from]:null,board:stopHold/STOP_HOLD,path:ride?.stage==='drop'?route?.points:null,crash,headlights:beamsOn,taskSites:!freePlay?availableTaskSites(career):null,courtyard:courtyardTask,camMode:mode==='drive'?camMode:'chase',carHealth:hp,minute:minuteForSky,night:sky.night,honked:honkPulse>.01,taxiHail,onTrafficAlert:()=>{if(trafficHornWait<=0){trafficHornWait=4.8;sfx.playSfx('horn');}}});
     sfx.update(dt,{active,driving:mode==='drive',speed:actor.vel,drift:actor.drift??0,throttle:ctl.up,braking:ctl.down||ctl.space,turn:ctl.turn,night:sky.night});
     if(!tour){
       S.fog.color.setHex(sky.fogColor);

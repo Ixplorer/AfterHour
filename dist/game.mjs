@@ -561,7 +561,9 @@ function finish(win){
     if(next){
       const deliveryCondition=s.condition;
       selectChapter(next);start();
-      if(next==='blackout')message('Falmata: The parcel’s safe ('+deliveryCondition+'%). The market just went dark. Musa has the backup.');
+      if(next==='parcel')message('Week 2: Daylight desks lock down CBD. Musa is hiring reliable hands after dark.');
+      if(next==='blackout')message('Falmata: Clean parcel ('+deliveryCondition+'%). Touts just cut Night Market power—Musa holds the backup.');
+      if(next==='pop')message('Musa stepped out of Abuja’s heat and passed you his ledger. Step up to Area 10.');
       return;
     }
   }

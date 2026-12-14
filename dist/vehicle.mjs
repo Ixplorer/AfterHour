@@ -25,14 +25,14 @@ function mesh(g,geo,mat,sx,sy,sz,x,y,z){
   g.add(m);return m;
 }
 const box=(g,m,w,h,d,x,y,z)=>mesh(g,cube,m,w,h,d,x,y,z);
-function indexedFaces(vertices,groups){
+export function indexedFaces(vertices,groups,centerY=.71){
   const p=[],uv=[],fs=[];
   for(const face of groups){
     const center=face.reduce((a,i)=>a.map((v,j)=>v+vertices[i][j]/face.length),[0,0,0]);
     const a=vertices[face[0]],b=vertices[face[1]],c=vertices[face[2]];
     const ab=b.map((v,i)=>v-a[i]),ac=c.map((v,i)=>v-a[i]);
     const n=[ab[1]*ac[2]-ab[2]*ac[1],ab[2]*ac[0]-ab[0]*ac[2],ab[0]*ac[1]-ab[1]*ac[0]];
-    const outward=center[0]*n[0]+(center[1]-.71)*n[1]+center[2]*n[2];
+    const outward=center[0]*n[0]+(center[1]-centerY)*n[1]+center[2]*n[2];
     const projected=outward<0?[...face].reverse():face;
     fs.push(projected);
     for(let i=1;i<projected.length-1;i++)for(const j of [projected[0],projected[i],projected[i+1]]){
@@ -42,13 +42,7 @@ function indexedFaces(vertices,groups){
   const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(p,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.computeVertexNormals();geo.computeBoundingSphere();
   geo.userData.courierFaces={vs:vertices,fs};return geo;
 }
-function bodyGeometry(){
-  // Contoured 10-station automotive lower body shell with sculpted hood, arches, shoulder crease, and rear deck.
-  const rings=[
-    [-2.18,.78,.42,.72],[-2.02,.92,.36,.84],[-1.68,.97,.35,.93],[-1.08,.99,.34,1.01],
-    [-.65,.995,.34,1.03],[.10,.995,.34,1.04],[.82,.995,.35,1.05],[1.42,.975,.36,1.01],
-    [1.92,.935,.39,.96],[2.16,.84,.43,.84]
-  ];
+export function loftBody(rings,centerY=.71){
   const vertices=rings.flatMap(([z,w,lo,hi])=>{
     const mid=(lo+hi)*.5, sh=lo+(hi-lo)*.72;
     return [
@@ -60,10 +54,14 @@ function bodyGeometry(){
   for(let i=0;i<rings.length-1;i++)for(let j=0;j<count;j++)faces.push([i*count+j,i*count+(j+1)%count,(i+1)*count+(j+1)%count,(i+1)*count+j]);
   const cap=(base)=>Array.from({length:count},(_,j)=>base+j);
   faces.push(cap(0),cap((rings.length-1)*count));
-  return indexedFaces(vertices,faces);
+  return indexedFaces(vertices,faces,centerY);
 }
-const body=bodyGeometry();
-const glassShape=indexedFaces([
+const body=loftBody([
+  [-2.18,.78,.42,.72],[-2.02,.92,.36,.84],[-1.68,.97,.35,.93],[-1.08,.99,.34,1.01],
+  [-.65,.995,.34,1.03],[.10,.995,.34,1.04],[.82,.995,.35,1.05],[1.42,.975,.36,1.01],
+  [1.92,.935,.39,.96],[2.16,.84,.43,.84]
+]);
+export const glassShape=indexedFaces([
   [-.81,.98,-1.14],[.81,.98,-1.14],[.65,1.42,-.54],[-.65,1.42,-.54],
   [-.80,1.01,.20],[.80,1.01,.20],[.64,1.44,.16],[-.64,1.44,.16],
   [-.78,1.02,1.16],[.78,1.02,1.16],[.61,1.39,.70],[-.61,1.39,.70]

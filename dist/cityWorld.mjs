@@ -8,7 +8,8 @@ import {abujaBuilding,cityBuildingKind} from './abujaArchitecture.mjs';
 import {softenHeading} from './view.mjs';
 import {courier} from './courier.mjs';
 import {furnishWuse} from './wuseWorld.mjs';
-import {makeStreetCar,updateStreetTraffic,routeFromNodes,carPosition} from './streetLife.mjs';
+import {makeStreetCar,updateStreetTraffic,routeFromNodes,carPosition,gridSignals} from './streetLife.mjs';
+import {signalPhase} from './wuseMap.mjs';
 import {trafficVehicle} from './trafficModels.mjs';
 import {buildMarketLife} from './marketLife.mjs';
 import {sculptedVehicle} from './vehicle.mjs';
@@ -61,7 +62,7 @@ export function buildCity(scene,gl){
   box(1110,.47,1170,20,-.31,-20,0x626750);
   box(218,.47,640,684,-.31,85,0x626750);
   box(520,.36,560,-445,-.28,505,0x5c634d);
-  const drawnJunctions=new Set();
+  const drawnJunctions=new Set(),signalLamps=[];
   function lamp(x,z,dir){
     box(.18,5.3,.18,x,2.65,z,0x344252);
     box(.83,.12,.18,x+.37*dir,5.29,z,0x344252);
@@ -105,6 +106,7 @@ export function buildCity(scene,gl){
         box(.23,3.65,.23,x+d*11.2,1.83,z+10.8,0x405160);
         box(.37,.82,.33,x+d*11.2,3.48,z+10.8,0x263541);
         const lite=mesh(ball,.116,.126,.114,x+d*11.2,3.58,z+10.99,d===1?0x82eeb8:0xff845d,{lit:true});lite.userData.signal=true;
+        if(gridSignals.has(id))signalLamps.push({id,x,z,lamp:lite,axis:d===1?'v':'h'});
       }
     }
   }
@@ -229,6 +231,50 @@ export function buildCity(scene,gl){
     gardenTree(x+11,z-7,1.25,i+42);
   }
   for(let z=275;z<=695;z+=42)gardenTree(-636,z,1.15,z);
+  // Abuja City Gate Monument spanning Airport Expressway North outside the carriageway.
+  for(const side of [-1,1]){
+    const px=-610+side*13.6;
+    box(3.4,.55,4.0,px,.28,290,0x8f8b80);
+    box(2.5,8.6,2.8,px,4.4,290,0xded2b8);
+    box(1.5,5.2,1.5,px+side*2.1,3.6,290,0x1a5a44);
+    mesh(ball,.52,.38,.52,px,8.95,290,0xffd578,{lit:true});
+    walkBlockers.push({x:px,z:290,dx:1,dz:0,hw:1.8,hd:2.1});
+  }
+  box(31.2,1.32,2.0,-610,7.75,290,0x174d3b);
+  box(31.6,.24,2.14,-610,8.48,290,0xe8bc5a);
+  sign('ABUJA · CITY GATE',11.4,1.38,-610,7.75,291.1,0,'#144736');
+  sign('FEDERAL CAPITAL',10.8,1.25,-610,7.75,288.9,Math.PI,'#144736');
+  // Central Area Cultural Pavilion & Golden Dome in the open plaza behind Secretariat.
+  if(!roadway(345,-126)){
+    box(18,.28,18,345,.14,-126,0xbdb7a5);
+    box(13.4,.30,13.4,345,.32,-126,0xd6ccb6);
+    for(const sx of [-5.2,0,5.2])for(const sz of [-5.2,5.2])mesh(cyl,.34,5.4,.34,345+sx,2.85,-126+sz,0xe3dac6,{cast:true});
+    for(const sz of [0])for(const sx of [-5.2,5.2])mesh(cyl,.34,5.4,.34,345+sx,2.85,-126+sz,0xe3dac6,{cast:true});
+    box(13.2,.48,13.2,345,5.6,-126,0x1d5948);
+    box(13.6,.18,13.6,345,5.9,-126,0xe8bc5a);
+    mesh(cyl,3.7,2.5,3.7,345,7.15,-126,0xebe3d3,{cast:true});
+    mesh(ball,4.1,3.3,4.1,345,8.25,-126,0xd8a846,{cast:true});
+    mesh(cyl,.09,2.4,.09,345,11.5,-126,0xf2d176,{lit:true});
+    sign('MILLENNIUM CULTURAL PAVILION',8.0,.96,345,5.6,-119.2,0,'#164538');
+    walkBlockers.push({x:345,z:-126,dx:1,dz:0,hw:7.2,hd:7.2});
+    for(const [k,[ox,oz]] of [[-11,-11],[11,-11],[-11,11],[11,11]].entries())palm(345+ox,-126+oz,1.3,k+9);
+  }
+  // Roadside Abuja suya grills & vulcanizer stands on wide setbacks away from mission doors.
+  for(const [kx,kz,rot,kind] of [[-197.5,42,0,'suya'],[-14.5,-138,Math.PI/2,'vulcanizer'],[243.5,140,0,'suya'],[-399,-160,0,'vulcanizer']]){
+    if(roadway(kx,kz)||districts.some(d=>Math.hypot(d.x-kx,d.z-kz)<34))continue;
+    box(3.2,.12,2.2,kx,.06,kz,0x8b8478,rot);
+    if(kind==='suya'){
+      box(2.6,1.0,1.2,kx,.56,kz,0x5a3e2e,rot);
+      mesh(cube,1.6,.09,.75,kx,1.09,kz,0xff7f36,{lit:true});
+      box(2.9,.14,2.1,kx,2.35,kz,0xd9563f,rot);
+      for(const dx of [-1.2,1.2])box(.12,2.3,.12,kx+dx,1.15,kz,0x37414a);
+    }else{
+      box(1.1,.95,.65,kx,.5,kz,0x2b6e58,rot);
+      for(let s=0;s<3;s++)mesh(cyl,.42,.22,.42,kx+.95,.22+s*.23,kz,s===1?0xe6b653:0x22262b,{cast:true});
+      box(2.4,.12,1.8,kx,2.25,kz,0x274d68,rot);
+    }
+    walkBlockers.push({x:kx,z:kz,dx:Math.cos(rot),dz:-Math.sin(rot),hw:1.7,hd:1.2});
+  }
   const wuse=furnishWuse({scene,roads,pavers,markings:props,add,box,mesh,cube,ball,cyl,mat,sign,tree,facades,gl});
   const lake=furnishLake({box,mesh,cube,ball,sign,tree,scene,T});
   const taskSignMap=makeCanvasTex('city:task-board',192,64,(c,ww,hh)=>{
@@ -358,7 +404,7 @@ export function buildCity(scene,gl){
     const dr=doorFor(d),h=d.axis==='h',tx=h?1:0,tz=h?0:1;
     const ped=courier(i%2?'amina':'tunde',{jacket:walkColors[i%walkColors.length],pants:0x363d4a,trim:0xcac4b0,...(i%4===0?{wrap:0x9c5548}:{})},{civilian:true,seed:i*1.7,height:.95+(i%3)*.03});
     scene.add(ped.g);ped.g.visible=false;
-    roamers.push({ped,x:dr.x,z:dr.z,tx,tz,span:7.5+(i%4)*1.6,speed:1.15+(i%3)*.22,phase:i*.95,dir:h?1:-1});
+    roamers.push({ped,x:dr.x,z:dr.z,tx,tz,span:7.5+(i%4)*1.6,speed:1.15+(i%3)*.22,phase:i*.95,dir:h?1:-1,walkT:0,pause:0,hailing:false});
   }
   const passenger=courier('amina',{jacket:0xa48053,pants:0x394555,trim:0xaf946d},{civilian:true,seed:4.1});passenger.g.visible=false;scene.add(passenger.g);
   const ring=new T.Mesh(new T.RingGeometry(.89,1,32),new T.MeshBasicMaterial({color:0x88efd8,transparent:true,opacity:.51,side:T.DoubleSide,depthWrite:false}));
@@ -478,8 +524,13 @@ export function buildCity(scene,gl){
       for(const m of facadeMats)if(m.emissiveMap)m.emissiveIntensity=glowLevel;
     },
     update(dt,t,actor,mode,stop,target,controls,guide={}){
-      const {zone,pickup,board=0,path,crash,headlights=false,taskSites,courtyard,camMode='chase',carHealth=100}=guide;
+      const {zone,pickup,board=0,path,crash,headlights=false,taskSites,courtyard,camMode='chase',carHealth=100,minute=720,night=false,honked=false,taxiHail=false,onTrafficAlert=null}=guide;
       const {x,z,yaw}=actor;
+      for(const s of signalLamps){
+        if(Math.hypot(s.x-x,s.z-z)>210)continue;
+        const ph=signalPhase(s.id,t,s.axis);
+        s.lamp.material=mat(ph==='green'?0x6cffae:ph==='amber'?0xffcc5e:0xff624b,true);
+      }
       for(const [id,s] of taskSigns){
         const info=taskSites?.get(id);
         const show=Boolean(info&&Math.hypot(s.g.position.x-x,s.g.position.z-z)<175);
@@ -557,21 +608,34 @@ export function buildCity(scene,gl){
         const close=Math.hypot(r.x-x,r.z-z)<112;
         r.ped.g.visible=close;
         if(!close)continue;
-        const pos=Math.sin(t*(r.speed/r.span)+r.phase);
-        const velSign=Math.cos(t*(r.speed/r.span)+r.phase)>=0?1:-1;
-        r.ped.g.position.set(r.x+r.tx*pos*r.span,.17,r.z+r.tz*pos*r.span);
-        r.ped.g.rotation.y=-Math.atan2(r.tx*velSign,-r.tz*velSign);
-        r.ped.walk(dt,r.speed);
+        const ang=(r.walkT??0)*(r.speed/r.span)+r.phase;
+        const pos=Math.sin(ang),velSign=Math.cos(ang)>=0?1:-1;
+        const rx=r.x+r.tx*pos*r.span,rz=r.z+r.tz*pos*r.span;
+        const dist=Math.hypot(rx-x,rz-z),movingCar=mode==='drive'&&Math.abs(actor.vel??0)>2.5&&dist<9.5;
+        const hailHere=Boolean(taxiHail)&&dist<36;
+        if((honked&&dist<26)||movingCar){r.pause=Math.max(r.pause||0,honked?2.1:1.05);r.hailing=Boolean(honked||hailHere);}
+        else if(hailHere){r.pause=Math.max(r.pause||0,.25);r.hailing=true;}
+        r.ped.g.position.set(rx,.17,rz);
+        if((r.pause||0)>0){
+          r.pause=Math.max(0,r.pause-dt);
+          r.ped.g.rotation.y=-Math.atan2(x-rx,rz-z);
+          r.ped.pose(dt,false,Boolean(r.hailing||honked||hailHere));
+        }else{
+          r.hailing=false;
+          r.walkT=(r.walkT??0)+dt;
+          r.ped.g.rotation.y=-Math.atan2(r.tx*velSign,-r.tz*velSign);
+          r.ped.walk(dt,r.speed);
+        }
       }
       for(const p of wuse.parked)p.g.visible=Math.hypot(p.x-x,p.z-z)<125;
-      updateStreetTraffic(traffic.filter(c=>!c.taken),dt,t,mode==='drive'?actor:null);
+      updateStreetTraffic(traffic.filter(c=>!c.taken),dt,t,mode==='drive'?actor:null,{minute,onAlert:onTrafficAlert});
       for(const car of traffic){
         car.g.visible=!car.taken&&Math.hypot(car.x-x,car.z-z)<190;
         if(!car.g.visible)continue;
         car.g.position.set(car.x,0,car.z);car.g.rotation.y=car.heading;
         const targetDive=car.braking&&car.currentSpeed>.8?.024:0;
         car.g.rotation.x+=(targetDive-car.g.rotation.x)*Math.min(1,dt*10);
-        car.g.userData.animate(dt,car.currentSpeed,car.braking);
+        car.g.userData.animate(dt,car.currentSpeed,car.braking,night,car.blinkDir,car.alert);
       }
       stopRing.visible=stopFill.visible=stopPillar.visible=Boolean(zone&&!crash);
       if(zone){

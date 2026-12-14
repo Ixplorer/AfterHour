@@ -15,28 +15,28 @@ export const contacts={
 };
 const step=(contact,objective,line,label,extra={})=>({contact,objective,line,choices:[{id:'continue',label}],...extra});
 export const lakeArc=[
- {id:'white-receipt',title:'The White Receipt',sender:'zainab',next:'after-closing',pay:3100,energy:5,unlock:['jabi-lakefront'],flags:['receipt-recorded'],steps:[
-  step('zainab','Meet Zainab at the boardwalk','One receipt says paid, the other says outstanding. Same stall. If I raise my voice they’ll say I’m making trouble. Will you help me check the copy?','Take the receipt'),
-  step('emeka','Check the counterfoil at Lakefront Stores','See this number? It’s the same one. They charged the stall twice, not the whole row. Take the signed copy, abeg.','Collect the signed copy'),
-  step('ada','Have the Lakefront Office log the duplicate','I’ll correct this one and give you an acknowledgement. Keep it. Nobody should have to explain the same payment twice.','Log the discrepancy')
+ {id:'white-receipt',title:'The Double Ledger',sender:'zainab',next:'after-closing',pay:3100,energy:5,unlock:['jabi-lakefront'],flags:['receipt-recorded'],steps:[
+  step('zainab','Check the double-billed receipt with Zainab','See this? Two stamped bills for one Lakefront bay—and nobody at the gate knows where the second cut goes. Park touts are taxing us twice in silence. Help me pull the paper trail?','Inspect the receipt'),
+  step('emeka','Pull the real counterfoil at Lakefront Stores','Same serial number, different ink. Somebody is skimming every crate between Jabi and Wuse and pocketing half before dawn. Take the original counterfoil—keep it dry.','Collect the original counterfoil'),
+  step('ada','Have Lakefront Office lock in the clean audit','I’ll stamp the true single ledger and log who forged the extra tax. Hold on to this receipt—now nobody skims your wheels at Jabi without a signature.','Lock the clean ledger')
  ]},
- {id:'after-closing',title:'After Closing',sender:'emeka',next:'names-on-board',pay:4500,energy:9,flags:['lights-delivered'],steps:[
-  step('emeka','Collect the backup lights before the crew leaves','Zainab’s stall lights cut out. I’ve boxed the charged spares. She needs them before the crew packs up.','Load the spare lights',{startsTimer:105}),
-  step('yakubu','Check in at the service gate','Hello. We’re logging service deliveries. Is there anyone expecting this box?','Show Zainab’s delivery note',{clears:8,requiresStill:true}),
-  step('zainab','Bring the lights to Zainab','Set them by the till. Now the crew can count stock properly. And see this notice: they’ve changed tomorrow’s stall list.','Hand over the lights')
+ {id:'after-closing',title:'Midnight Pipeline',sender:'emeka',next:'names-on-board',pay:4500,energy:9,flags:['lights-delivered'],steps:[
+  step('emeka','Run direct trader batteries past the middlemen','Park enforcers cut power at the back row to push their high-interest middleman rate. I’ve packed clean crates straight from wharf—get them to Zainab before closing, zero detours.','Load direct cargo',{startsTimer:105}),
+  step('yakubu','Clear Yakubu’s taskforce gate cleanly','Engines idle. Gate patrol is shaking down late vans for “night permits.” Sit dead still, show Ada’s clean paper, and give them nothing to reach for.','Flash clean gate pass',{clears:8,requiresStill:true}),
+  step('zainab','Deliver pure stock straight to Zainab','Straight off the truck, half the market cost, zero tout hands on it. Every trader down this pier is asking whose pipeline just beat the cartel. Now check tomorrow’s rigged list.','Complete direct offload')
  ]},
- {id:'names-on-board',title:'Names on the Board',sender:'zainab',next:null,pay:5400,energy:8,flags:['lakefront-arc-complete'],steps:[
-  step('zainab','Read the new stall list with Zainab','Two names are missing. Mine’s not one of them. If we leave it like this, tomorrow they’ll say nobody objected.','Read the two records'),
-  step('ada','Get the names checked at the Lakefront Office','I can reopen the list in a small meeting. Or I can issue a public correction. The traders should know what each choice costs.','Ask for the correction options'),
-  step('zainab','Choose how the correction is recorded','A private meeting gets the stalls reopened quietly. A public correction tells every trader what happened, but the estate office won’t thank us. Which way?',null,{
+ {id:'names-on-board',title:'The Board Takeover',sender:'zainab',next:null,pay:5400,energy:8,flags:['lakefront-arc-complete'],steps:[
+  step('zainab','Inspect the rigged stall list with Zainab','They scrubbed two traders off tomorrow’s board—warning the rest of us not to bypass their middlemen. If we stay quiet tonight, they own Wuse by sunrise.','Read the rigged board'),
+  step('ada','Check your leverage at Lakefront Office','We’ve got enough dirt to corner their racket. I can lock the syndicate in a closed room quietly, or pin the signed names outside for every street trader in Abuja to rally behind.','Weigh the play'),
+  step('zainab','Claim Jabi Lakefront under your banner','Cut a quiet backroom truce that spares both bays without sirens, or pin the exposure at the gate so every trader in Abuja sees you break the middlemen. Your call.',null,{
    choices:[
-    {id:'meeting',label:'Request a private meeting',flag:'correction-private',standing:{cooperative:1,estate:2},heat:-15,reply:'We’ll take both traders into the meeting. Ada said put their names first on the agenda.'},
-    {id:'public',label:'Request a public correction',flag:'correction-public',standing:{cooperative:3,estate:-2},heat:12,reply:'I’ll pin the signed correction where everyone can read it. If the office calls, tell them they signed it.'}
+    {id:'meeting',label:'Cut a quiet backroom truce (Keep noise low)',flag:'correction-private',standing:{cooperative:1,estate:2},heat:-15,reply:'Clean suits, closed door. Both bays stay open, nobody goes to jail, and Asokoro gatekeepers notice how quietly you handle heat.'},
+    {id:'public',label:'Pin the exposure publicly (Seize the street)',flag:'correction-public',standing:{cooperative:3,estate:-2},heat:12,reply:'Pinned on the iron gate at midnight. Every market driver in Jabi just saw you break the skimmers in public—watch the big boys call tomorrow.'}
    ]
   })
  ]}
 ];
 export const lakeFollowup={
- meeting:{sender:'ada',text:'Both traders are back on the list. Zainab has the signed copy. I’ll call if the committee tries to move the meeting.'},
- public:{sender:'zainab',text:'The correction’s up. The two stalls are open. Ada says the office wants every future request in writing. Fair enough.'}
+ meeting:{sender:'ada',text:'Zero sirens, zero leaks. Both stalls are back on the grid, and Hannah in Asokoro just asked for the name behind that quiet truce.'},
+ public:{sender:'zainab',text:'By 06:00 every driver at Wuse read the gate notice. You’ve got half the cooperative loyal—and Kemi at City Desk says Asokoro is already nervous.'}
 };

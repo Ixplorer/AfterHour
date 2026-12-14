@@ -3,7 +3,7 @@ import {newCareer,restoredCareer} from './dist/career.mjs';
 import {lakeAt,abandonLake,lakeStep} from './dist/lakefront.mjs';
 import {asokoroAt,asokoroStep,tickAsokoro} from './dist/asokoro.mjs';
 import {lugbeAt,lugbeStep,tickLugbe} from './dist/lugbe.mjs';
-import {serviceOrder,nextServiceMission,storyTarget,postingReady,advanceCityStory} from './dist/storyFlow.mjs';
+import {serviceOrder,nextServiceMission,storyTarget,postingReady,advanceCityStory,storyArcSummary,empireTier} from './dist/storyFlow.mjs';
 
 assert.deepEqual(serviceOrder.map(nextServiceMission),['parcel','blackout','pop',null]);
 assert.equal(nextServiceMission('lights'),null);
@@ -72,5 +72,10 @@ for(const [choice,opening] of [['meeting','estate-desk'],['public','press-annex'
  assert(lugbeAt(c,storyTarget(c),'shuttle',540).finished);
  assert.equal(advanceCityStory(c,{allowLugbeIntro:true}),null,'daily Airport Road jobs remain elective');
  assert.equal(c.cash-startCash,52000);
+ assert.equal(storyArcSummary(c).act,4);
+ assert(storyArcSummary(c).complete);
+ assert(empireTier(c).tier>=5&&empireTier(c).score>empireTier(newCareer()).score);
 }
+const arcC=newCareer();
+assert.equal(storyArcSummary(arcC).act,2);assert.equal(empireTier(arcC).tier,1);
 console.log('Continuous story: nine in-order missions across Lakefront, Asokoro, and Lugbe, district callbacks, housing readiness, fresh/legacy saves, holds, timeouts, no duplicate payouts, daily jobs opt-in.');

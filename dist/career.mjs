@@ -1,18 +1,19 @@
 import {reviveLugbe} from './lugbe.mjs';
 import {reviveAsokoro} from './asokoro.mjs';
 import {reviveLake} from './lakefront.mjs';
+import {empireTier} from './storyFlow.mjs';
 import {newSurvival,reviveSurvival,hustles,jobById,jobLevel,jobAction} from './hustles.mjs';
 import {places,districts} from './cityMap.mjs';
 export const ngn=n=>'₦'+Math.round(n).toLocaleString('en-NG');
 export const saveKey='afterhours-abuja-city-1';
 const max=(v,n)=>Math.max(v,n);
 const corpus=[
-  ['Sealed office files','An assistant needs a sealed pouch on the other side of town.'],
-  ['A wedding sample crate','The planner wants to approve samples before the crew loads out.'],
-  ['A repair kit','Someone has been waiting on this tool case all morning.'],
-  ['A trader’s restock','A seller needs these small cartons before the next rush.'],
-  ['A print proof','A fresh proof must stay flat on the drive.'],
-  ['An equipment deposit','Two businesses have arranged a handoff. You are their driver.'],
+  ['Sealed minister pouch','High-clearance documents crossing Abuja without tracking or park eyes.'],
+  ['VIP suite deposit','An unmarked brass sample trunk waiting for quiet handoff across town.'],
+  ['Direct spares run','Bypass every park tout and deliver clean engine stock straight to bay.'],
+  ['Blue-chip market restock','Exclusive late-afternoon cartons for Wuse traders dodging double tax.'],
+  ['Audited gazette proof','Signed registry sheets that must stay crisp and unbent in transit.'],
+  ['Escrow settlement drop','No receipts on the dashboard. Just point A to point B before dusk.'],
 ];
 const terms=[
   ['Standard',139,6600],['Rush',101,8700],['Handle with care',161,7800],['Across town',178,9300],
@@ -68,7 +69,7 @@ const entry=(id,label,detail='')=>({id,label,detail});
 const ready=(s,options)=>({speaker:s[0],text:s[1],options});
 const goal=(id,text,target=null)=>({id,text,target});
 function help(s){
- return ready(['Seyi · at the lodge','Musa has lent you the car for the first week. Look at the map. Print your CV in Utako, chase a paying gig in Area 10, or ask around Wuse Market. You don’t have to decide on one career today.'],[
+ return ready(['Seyi · at the lodge','Musa left you his Corolla for the week—and half of Area 10 is already watching who fills his shoes. Build clean cover in CBD, move direct runs out of Jabi and Wuse, or flip cars and stalls until nobody taxes you.'],[
   entry('guideprint','Mark the print shop'),entry('guidedispatch','Mark Area 10 Dispatch'),entry('guidemarket','Mark Wuse Market'),entry('guidefuel','Mark the fuel stop'),entry('guiderepair','Mark Ifeanyi’s Repairs','Car repair and upgrades in Wuse 2.'),...(s.lastMeal!==s.day?[entry('meal','Buy a meal · ₦1,200','Restores 32% energy.')]:[]),entry('sleep','Rest until tomorrow','Advances one day. Lodge rent: ₦3,600 every third day.'),
  ]);
 }
@@ -112,7 +113,7 @@ function baseDesk(s,id) {
     ]);
   }
   if(id==='dispatch'){
-    return ready(['Musa · Area 10 Dispatch',s.gig?'Finish your active run or cancel it before taking another.':s.gigs?'I’ve put two new leads on the board. Pick one you can handle.':'Need money today? Take a job off the board. Pay depends on what you deliver and how you deliver it.'],
+    return ready(['Musa · Area 10 Dispatch',s.gig?'Finish or cut loose your active run before putting another load in the boot.':s.gigs?'Clean work keeps names quiet. Pick the high-value contract on today’s board.':'Real money doesn’t come from daylight queues. Pick a sealed run off the Area 10 board—fast hands, clean suspension, zero talk.'],
       s.gig?[entry('markgig','Mark the current stop'),entry('cancelgig','Cancel this contract')]:guildOffers(s).map(g=>entry('gig:'+g.id,g.title+' · '+ngn(g.pay),g.tag+' · '+places[g.from].short+' → '+places[g.to].short)));
   }
   if(id==='wholesale'&&s.order?.stage==='collect')return ready(['Fatima · Jabi Wholesale','The '+s.order.item+' are stacked by the loading bay. Check the label before you leave.'],[entry('pickupstock','Collect the order')]);
@@ -183,7 +184,7 @@ export function districtDesk(s,id){
     else if(life.carMode!=='owned')garageOpts.push(entry('switch_owncar','Drive your personal sedan','Switches back to your own emerald Abuja sedan.'));
     const jobLead=options.filter(o=>o.id.startsWith('startjob:'));
     const allRepairOpts=[...jobLead,...garageOpts];
-    const intro=hp<100?'Ifeanyi checks under the bonnet. "She took a few knocks — let’s patch her up or tune the ride."':'Ifeanyi wipes his hands on a rag. "Your chassis is clean. Looking for tuning, a personal sedan, or counter work?"';
+    const intro=hp<100?'Ifeanyi pats the fender. "Bodywork took some street heat—let’s erase the dents before Area 10 spots them."':'Ifeanyi wipes black oil off a rag. "Your paint is clean. Ready for heavier suspension, engine tuning, or owning your own emerald sedan free of Seyi?"';
     return ready(['Ifeanyi · Repairs & Garage',intro],allRepairOpts);
   }
   if(['tailor','cleanupdrop'].includes(id)&&!options.some(o=>o.id.startsWith('startjob:')))return ready([p.name,'No new counter work right now. Try another stop or return tomorrow.'],[]);
@@ -404,6 +405,8 @@ export function availableTaskSites(s){
 }
 export function standing(s){
   const life=s.survival;
+  const empire=empireTier(s);
+  if(s.lugbe?.ending||s.asokoro?.ending||s.lakefront?.ending||s.upgrades?.owncar||empire.tier>=4)return empire.title;
   const candidates=[
     [life.ride.completed>=6&&life.ride.stars/life.ride.completed>=4?'Top-rated Ride-Hailing Driver':life.ride.completed?'Ride-Hailing Driver':'',life.ride.completed*3],
     [life.total>=5?'Neighborhood Fixer':life.total?'Local Freelancer':'',life.total*2.8],
@@ -411,5 +414,5 @@ export function standing(s){
     [s.stall?(s.stalls>=2?'Business Owner':'Wuse Shop Owner'):s.trade?'Market Apprentice':'',s.trade*1.5+s.stalls*Number(s.stall)*6],
     [s.gigs>=5?'Dispatch Operator':s.gigs?'Independent Courier':'',s.gigs*3],
   ].filter(([x])=>x).sort((a,b)=>b[1]-a[1]);
-  return candidates[0]?.[0]??'New Graduate';
+  return candidates[0]?empire.title+' · '+candidates[0][0]:empire.title;
 }

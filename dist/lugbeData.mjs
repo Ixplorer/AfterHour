@@ -35,21 +35,21 @@ const opener = {
   sadiq: {
     contact: 'sadiq',
     objective: 'Meet Sadiq at Lugbe Community Desk',
-    line: 'Kemi sent your contact from City Desk. Our evening commuters along Airport Road read the redacted summary — now the park drivers need someone outside the row to verify the shuttle manifest.',
-    choices: [go('Review the evening manifest', 'verify')],
+    line: 'Your name ran ahead of your tyres, boss. Everybody along Airport Road saw how Asokoro’s middlemen folded—now Lugbe’s night shuttles want somebody tough enough to purge ghost vouchers off the expressway.',
+    choices: [go('Inspect the expressway manifest', 'verify')],
   },
   tobi: {
     contact: 'tobi',
     objective: 'Meet Tobi at Federal Housing Yard',
-    line: 'Hannah forwarded your Asokoro record to our estate committee. Before we sign off the outer Lugbe shuttle permit, we need the actual stop roster verified at the gate.',
-    choices: [go('Take the permit checklist', 'verify')],
+    line: 'Hannah told our board you solve Abuja knots cleanly. Before we sign over control of the Airport Road night bays, audit the ghost plates draining fuel vouchers at Lugbe Gate.',
+    choices: [go('Take the corridor audit sheet', 'verify')],
   },
 };
 
 export const lugbeArc = [
   {
     id: 'outer-manifest',
-    title: 'The Outer Manifest',
+    title: 'Ghost Plates on Airport Rd',
     pay: 4800,
     energy: 6,
     next: 'expressway-run',
@@ -57,15 +57,15 @@ export const lugbeArc = [
       ...opener,
       verify: {
         contact: 'nadia',
-        objective: 'Check the shuttle roster with Nadia at Lugbe Park',
-        line: 'Look at the board: six late-shift departures are pencilled in, but only four plates match the fuel vouchers. Help me sign off the verified four so nobody gets stranded at closing.',
-        choices: [go('Sign the verified manifest', null)],
+        objective: 'Purge phantom drivers with Nadia at Lugbe Park',
+        line: 'Six plates on the sheet claiming night fuel cash—only four cars actually touch tarmac after dusk. Sign off only the real four and cut the phantom bosses off tonight.',
+        choices: [go('Sign the purged manifest', null)],
       },
     },
   },
   {
     id: 'expressway-run',
-    title: 'Expressway Signage Run',
+    title: 'Midnight Airport Convoy',
     pay: 6800,
     energy: 9,
     next: 'corridor-accord',
@@ -75,21 +75,21 @@ export const lugbeArc = [
     steps: {
       load: {
         contact: 'bala',
-        objective: 'Collect reflective route boards at Logistics Bay',
-        line: 'We fabricated four reflective bay boards for the evening shuttle stops. They stack flat on the back seat — take the Airport Expressway turn gently before the park crew locks up.',
-        choices: [go('Load the route boards', 'deliver')],
+        objective: 'Load route command plates at Logistics Bay',
+        line: 'Four reflective bay plates ready to lock down the Airport Road terminals under one code. Keep the back seat clean—cut the City Gate bend smooth before rivals shut the park.',
+        choices: [go('Load the command plates', 'deliver')],
       },
       deliver: {
         contact: 'nadia',
-        objective: 'Deliver the route boards to Lugbe Motor Park intact',
-        line: 'Clean paint, zero bent corners. Give us five minutes and every evening commuter down Airport Road will know which bay stays lit after dark.',
-        choices: [go('Unload the route boards', null)],
+        objective: 'Drop command plates at Lugbe Park intact',
+        line: 'Zero scratches, ahead of midnight lock. In ten minutes every driver leaving Airport Road checks in under your corridor code.',
+        choices: [go('Mount the corridor plates', null)],
       },
     },
   },
   {
     id: 'corridor-accord',
-    title: 'Corridor Accord',
+    title: 'Crown of Airport Road',
     pay: 8800,
     energy: 7,
     next: null,
@@ -98,20 +98,20 @@ export const lugbeArc = [
     steps: {
       audit: {
         contact: 'sadiq',
-        objective: 'Confirm the evening cutoff rule with Sadiq',
-        line: 'One draft says last bus leaves at 18:30 regardless of queue. The signed addendum guarantees a 19:30 sweep shuttle whenever traders are still waiting. Which clause protects night workers?',
+        objective: 'Break the cartel curfew rule with Sadiq',
+        line: 'The old transport bosses slid a 18:30 hard lock clause so nobody runs independent cargo after dark. The signed addendum guarantees a 19:30 sweep line whenever Wuse and Jabi are moving. Which rule keeps the night city alive?',
         choices: [
-          {id: '1930', label: 'Clause B: guaranteed 19:30 sweep shuttle', next: 'accord'},
-          {id: '1830', label: 'Clause A: strict 18:30 cutoff', feedback: 'Sadiq: If we sign 18:30, half the Wuse and Jabi late shift misses the bus home. Check the addendum again.'},
+          {id: '1930', label: 'Clause B: command the 19:30 night sweep', next: 'accord'},
+          {id: '1830', label: 'Clause A: accept the 18:30 cartel lock', feedback: 'Sadiq: Locking the road at 18:30 hands Abuja back to the daylight touts. Check Clause B and break the choke.'},
         ],
       },
       accord: {
         contact: 'tobi',
-        objective: 'Choose how to formalize the Lugbe corridor schedule',
-        line: 'Both the estate yard and the motor park will sign off tonight. Should we open a community-posted shared roster, or lock in a dedicated night-shuttle dispatch slot?',
+        objective: 'Claim the Abuja After-Hours Summit',
+        line: 'You took Jabi without noise, beat Asokoro’s paper trap, and cleared Airport Road. Now sign how Abuja runs at night: back a loyal citywide street coalition, or lock dedicated high-margin after-hours bays exclusively for your network.',
         choices: [
-          {id: 'shared', label: 'Open a shared community commuter roster', next: null, flag: 'lugbe-shared-roster', ending: true},
-          {id: 'shuttle', label: 'Register a dedicated night-shuttle dispatch', next: null, flag: 'lugbe-night-shuttle', ending: true},
+          {id: 'shared', label: 'Lead the Abuja Street Coalition (Shared loyalty)', next: null, flag: 'lugbe-shared-roster', ending: true},
+          {id: 'shuttle', label: 'Command the Night Corridor Monopoly (Own the bays)', next: null, flag: 'lugbe-night-shuttle', ending: true},
         ],
       },
     },
@@ -120,7 +120,7 @@ export const lugbeArc = [
 
 export const lugbeWork = {
   id: 'corridor-run',
-  title: 'Airport Corridor Dispatch',
+  title: 'Syndicate Corridor Run',
   pay: 3400,
   energy: 5,
   from: 'pickup',
@@ -129,15 +129,15 @@ export const lugbeWork = {
   steps: {
     pickup: {
       contact: 'bala',
-      objective: 'Collect evening parcels at Airport Road Logistics',
-      line: 'Sealed manifest pouch for the community desk down the spine road. Keep it steady over the junctions.',
-      choices: [go('Load the manifest pouch', 'deliver')],
+      objective: 'Collect expressway manifest pouch at Logistics Bay',
+      line: 'Direct boss-level dispatch down the Lugbe spine—smooth steering over the junctions.',
+      choices: [go('Stash the manifest pouch', 'deliver')],
     },
     deliver: {
       contact: 'sadiq',
-      objective: 'Drop the manifest pouch at Lugbe Community Desk',
-      line: 'Logged and signed. Always good having reliable wheels out on the Airport corridor.',
-      choices: [go('Collect the signed receipt', null)],
+      objective: 'Deliver manifest pouch to Lugbe Desk',
+      line: 'Sealed and accounted. Every driver on Airport Road knows whose mark clears the bay.',
+      choices: [go('Collect daily corridor payout', null)],
     },
   },
 };
@@ -145,10 +145,10 @@ export const lugbeWork = {
 export const lugbeEndings = {
   shared: {
     sender: 'sadiq',
-    text: 'The shared Lugbe timetable is pinned at every bay. Evening workers can see the 19:30 sweep bus before leaving town.',
+    text: 'Every bay from Jabi to Lugbe answers to the people’s syndicate you built. Clean cargo, loyal drivers, zero touts—Abuja after dark belongs to the street.',
   },
   shuttle: {
     sender: 'tobi',
-    text: 'The dedicated night-shuttle dispatch passed estate review. Two lit bays stay active on Airport Road after hours.',
+    text: 'Your dedicated night-dispatch bays control Airport Road under one banner. Clean suits in Maitama, untouchable wheels from Wuse to Lugbe—you own Abuja after hours.',
   },
 };

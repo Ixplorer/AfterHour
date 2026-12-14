@@ -1,10 +1,10 @@
 import {campaignScene,newProfile,campaignCast} from './campaign.mjs';
 import {kiosk,market,parked} from './roads.mjs';
 export const chapters={
-  arrival:{title:'Dawn at Jabi',blurb:'Age 22. Fresh out of university, posted to Abuja for NYSC. Step off the night bus and work out where you’re sleeping.'},
-  parcel:{title:'After Hours',blurb:'Week 2. Face your first posting, then get Falmata’s parcel to Night Market before the gate closes.'},
-  lights:{title:'Keep the Lights On',blurb:'Help the traders on foot and see what the city looks like after work.'},
-  pop:{title:'Passing Out',blurb:'Month 11. Pick a future at the Area 10 Passing Out Parade, based on your choices.'}
+  arrival:{title:'Dawn at Jabi',blurb:'06:30 AM. Step off the night bus into Jabi Park with one box, ₦28,500, and sharp eyes for who runs the gates.'},
+  parcel:{title:'After Hours',blurb:'Week 2. Musa hands you his Corolla keys to bypass daytime park middlemen and move silent night cargo to Wuse.'},
+  lights:{title:'Keep the Lights On',blurb:'Rival touts just killed Night Market’s power. Prove your nerve in the dark and claim a piece of the street.'},
+  pop:{title:'The Ledger & The Keys',blurb:'Passing Out Parade. Musa steps back and passes his black book—now you decide what kind of Abuja empire you build.'}
 };
 export const spots={
   luggage:{x:119,z:62,r:2.6,name:'CHIDI',actor:'parkman',objective:'Collect your travel box',hint:'Find Chidi beside the night bus.',label:'TALK'},
@@ -34,38 +34,38 @@ export function sceneFor(mode,run){
   const custom=campaignScene(mode,run.profile??newProfile());if(custom)return custom;
   switch(mode){
     case 'pickup':return [
-      line('musa','You’re here, corper. Falmata’s batteries are in this box. She’s still waiting, but she won’t be there all night. My blue Corolla’s down the road.'),
-      line('courier','I’ll take them over. Is the avenue moving?'),
-      {...line('musa','It’s moving. Slowly. Kado Avenue is shorter, but the bypass has more room. Which way are you thinking?'),choices:[
-        {key:'avenue',label:'Take Kado Avenue',reply:line('courier','I’ll take the avenue. I can change lanes if it backs up.')},
-        {key:'bypass',label:'Take the bypass',reply:line('courier','I’ll take the bypass. Better to keep the box in one piece.')},
+      line('musa','Listen well, corper. Three middlemen tried to skim Falmata’s battery crate at the park gate today—so I’m cutting every last one of them out. Move this direct after dark. Keys to my Corolla are down the kerb.'),
+      line('courier','Zero middlemen, zero noise. Which road runs cleaner tonight?'),
+      {...line('musa','Kado Avenue cuts straight through patrol eyes; the bypass leaves room to move. Everybody flashy loves sirens—real bosses arrive dry. Which lane do you trust?'),choices:[
+        {key:'avenue',label:'Run Kado Avenue straight',reply:line('courier','Kado Avenue. I’ll weave clean through the jam.')},
+        {key:'bypass',label:'Take the dark bypass',reply:line('courier','The bypass. Keep the crate spotless and skip the crowd.')},
       ]},
-      line('musa','Good. Use the green delivery bay when you get there. Falmata will be by the entrance.'),
+      line('musa','Smart. Pull straight into Falmata’s green bay before closing. Remember—whoever controls the clean run owns Wuse.'),
     ];
     case 'recipient':return [
-      line('falmata',run.hits===0?'You kept the box in good shape. Thank you.':'The box has had a rough ride. The batteries look intact, though.'),
-      line('courier',run.route==='bypass'?'I came around the back. Much quieter than the avenue.':'I got through. Is the whole market without light?'),
-      line('falmata','Just Bisi’s end of the row. She’s got school uniforms to finish tonight. If you’re staying, come find me once I’ve checked these batteries.'),
+      line('falmata',run.hits===0?'Unbroken seal, zero middleman tax. Musa didn’t pick a noisy rookie—he picked someone cold enough to deliver.':'Rough knocks on the bodywork, but you bypassed their gate boys and brought pure stock.'),
+      line('courier',run.route==='bypass'?'Took the back bypass so nobody clocked our plates. Did the syndicate shut down the whole market?':'Threaded Kado Avenue without stalling. Why’s the back row still pitch black?'),
+      line('falmata','Not an outage—a warning. Somebody pulled Bisi’s line to squeeze protection off our row. Stay close; when they see you don’t blink, they’ll respect you.'),
     ];
     case 'foreman':return [
-      line('falmata','Good, you’re still here. The batteries fit, but Bisi’s old lantern won’t switch on. Chidi has a spare by the grill.'),
-      line('courier','I’ll get it. Where’s Bisi?'),
-      line('falmata','Last stall before the southern gate. If you pass the fabric rolls, you’ve gone one stall too far.'),
+      line('falmata','Touts came back after dark and shorted Bisi’s main switch—right when the uniform money was due. Chidi keeps a heavy spare by his grill.'),
+      line('courier','They want her borrowing at crazy interest tomorrow morning. Point me to Bisi’s gate.'),
+      line('falmata','Last stall on the south gate. Don’t pass the fabric rolls—walk quiet, fix it fast.'),
     ];
     case 'supply':return [
-      line('chidi','Falmata sent you, abi? The spare is charged. Tell Bisi I don’t need it back tonight.'),
-      line('courier','I’ll tell her. Thanks, Chidi.'),
+      line('chidi','Falmata sent you? Touts tried buying up every spare cell on the row. Here—ours isn’t for sale to their boys. Take it free to Bisi.'),
+      line('courier','Middlemen lose twice when traders stick together. Obliged, Chidi.'),
     ];
     case 'stall':return [
-      line('bisi','Oh, thank you. I was trying to thread this needle by the light on my phone.'),
-      line('courier','Chidi says you can keep it tonight.'),
-      line('bisi','Tell him to bring me those trousers he tore. I’ll fix them when I finish these uniforms.'),
+      line('bisi','Thank God—two men just walked past asking if I needed a loan to stay lit till dawn. Now I can finish these coats on my own terms.'),
+      line('courier','Chidi says keep it till morning. No middleman cut tonight.'),
+      line('bisi','Tell Falmata the whole south row owes you one. Abuja remembers who stood tall in the dark.'),
     ];
     case 'closing':return [
-      line('courier','Bisi has the lantern. She’s back at her machine.'),
-      line('falmata','I can see her light from here. The first uniform is for my daughter. I was going to come back in the morning and help her finish.'),
-      line('courier','Looks like she has it under control.'),
-      line('falmata','She usually does. See you tomorrow.'),
+      line('courier','South row is bright again. Nobody paid a single kobo to the park boys.'),
+      line('falmata','Look down the lane—half the traders are watching who just broke the squeeze. Musa calls me twice a year for someone he trusts. Tonight he backed you.'),
+      line('courier','If middlemen control the gate, cut out the gate.'),
+      line('falmata','Wait till morning when Wuse and Jabi hear about this. Get rest—your phone won’t stop ringing.'),
     ];
     default:return [];
   }

@@ -260,11 +260,11 @@ export function courier(kind, overrides={}, options={}){
       shape(shoulder,upperArm,p.skin,1,1,1,0,0,0);
       peb(shoulder,p.trim,.047,.015,.046,0,-.159,0);
     }
-    const elbow=pivot(shoulder,0,-.267,0);
+    const elbow=pivot(shoulder,0,-.267,0);elbow.name=side<0?'left-elbow':'right-elbow';
     if(civilian){
       shape(elbow,lowerArm,p.skin,1,1,1,0,0,0);
     }else if(a){
-      // Rolled-up utility jacket cuffs exposing Amina's forearms and left wristwatch.
+      // Rolled-up utility jacket cuffs exposing Amina's forearms and wristwatch.
       peb(elbow,coat,.047,.026,.047,0,-.016,0);
       peb(elbow,0xd6a64c,.0045,.009,.0045,side*.047,-.014,-.004);
       shape(elbow,lowerArm,p.skin,1,1,1,0,0,0);
@@ -275,9 +275,15 @@ export function courier(kind, overrides={}, options={}){
       peb(elbow,p.skin,.024,.026,.024,0,-.216,0);
       if(side>0)peb(elbow,0x272d34,.028,.009,.030,0,-.212,0);
     }
-    ell(elbow,p.light,.034,.048,.026,0,-.236,-.003);
-    peb(elbow,p.skin,.013,.026,.019,-side*.023,-.22,-.014);
-    arms.push({shoulder,elbow,side});
+    const hand=pivot(elbow,0,-.208,0);hand.name=side<0?'left-hand':'right-hand';
+    hand.rotation.y=side*.16;
+    ell(hand,p.skin,.016,.036,.032,0,-.028,.002);
+    ell(hand,p.light,.011,.028,.026,-side*.006,-.030,0);
+    const fingers=peb(hand,p.skin,.014,.029,.028,-side*.004,-.062,-.001);
+    fingers.rotation.x=.14;fingers.rotation.z=side*.12;
+    const thumb=peb(hand,p.skin,.011,.023,.012,-side*.009,-.022,-.029);
+    thumb.rotation.x=.32;thumb.rotation.z=side*.16;
+    arms.push({shoulder,elbow,hand,side});
   }
   function skinBody(){
     ell(rig,p.pants,a?.165:.157,.146,.105,0,.904,0.010);
@@ -360,9 +366,9 @@ export function courier(kind, overrides={}, options={}){
       const wave=swing*(i===0?1:-1), pose=frame.legs[i];
       const {hip,knee,ankle}=legs[i],{shoulder,elbow,side}=arms[i];
       hip.rotation.x=pose.hip;knee.rotation.x=pose.knee;ankle.rotation.x=pose.ankle;
-      shoulder.rotation.x=-wave*.34+.035+(civilian?0:side*.025*(1-weight));
+      shoulder.rotation.x=-wave*(talking&&side>0?.10:.34)+.035+(civilian?0:side*.025*(1-weight))+(talking&&side>0?.12+.05*Math.sin(idle*.78):0);
       shoulder.rotation.z=side*(civilian?.115:.135+.020*wave);
-      elbow.rotation.x=-.21-Math.max(0,wave)*.21-(talking&&side>0?.52+.22*Math.sin(idle*.78):0);
+      elbow.rotation.x=.20+Math.max(0,-wave)*(talking&&side>0?.08:.28)+(talking&&side>0?.52+.18*Math.sin(idle*.78):0);
     }
   }};
   model.walk(0,0);
