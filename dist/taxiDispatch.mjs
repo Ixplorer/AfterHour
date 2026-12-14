@@ -5,10 +5,17 @@ export const STOP_RADIUS=6.5, STOP_SPEED=1.4, STOP_HOLD=.65;
 export const MEDICAL_RATE=.20;
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 export const health=(n,fallback=100)=>Number.isFinite(n)?clamp(n,0,100):fallback;
-export function quoteFare(meters,destination){
- const tier=['studio','benson'].includes(destination)?'Premium':meters>=800?'Cross-city':'Standard';
+export function isAfterHoursMinute(minute){
+  if(!Number.isFinite(minute))return false;
+  const m=((Math.floor(minute)%1440)+1440)%1440;
+  return m>=1080||m<330;
+}
+export function quoteFare(meters,destination,opts={}){
+ const surge=opts.surge??(isAfterHoursMinute(opts.minute)?1.2:1);
+ const tier=['studio','benson'].includes(destination)?'Premium':meters>=800?'Cross-city':surge>1?'After Hours':'Standard';
  const surcharge=tier==='Premium'?350:tier==='Cross-city'?200:0;
- return {tier,fare:Math.round((600+meters*3.1+surcharge)/50)*50};
+ const fare=Math.round(((600+meters*3.1+surcharge)*surge)/50)*50;
+ return {tier,fare,surge};
 }
 export function curbZone(place,roadway){
  if(!place)return null;

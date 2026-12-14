@@ -2,8 +2,9 @@ import {makeStreetCar,routeFromNodes} from './dist/streetLife.mjs';
 import assert from 'node:assert/strict';
 import {newCareer,restoredCareer} from './dist/career.mjs';
 import {places,streets,routeBetween,roadway,driveStep} from './dist/cityMap.mjs';
-import {quoteNextRide,skipRideOffer,receiveRide,rideAt,takeStreetTaxi,streetDamage,tickSurvival,roughDrivingDamage} from './dist/hustles.mjs';
-import {curbZone,STOP_HOLD,STOP_SPEED,stopProgress,quoteFare,roadChevrons,streetVehicleType,eligibleStreetTaxi,medicalBill,crashImpact,RidePhase} from './dist/taxiDispatch.mjs';
+import {quoteNextRide,quoteRideOffers,skipRideOffer,receiveRide,rideAt,takeStreetTaxi,streetDamage,tickSurvival,roughDrivingDamage} from './dist/hustles.mjs';
+import {curbZone,STOP_HOLD,STOP_SPEED,stopProgress,quoteFare,isAfterHoursMinute,roadChevrons,streetVehicleType,eligibleStreetTaxi,medicalBill,crashImpact,RidePhase} from './dist/taxiDispatch.mjs';
+import {resolvePortraitId,passengerPersona} from './dist/portraits.mjs';
 
 const c=newCareer({},'amina');
 const p={x:places.mpapePickup.x,z:places.mpapePickup.z+32,yaw:0,vel:0};
@@ -100,4 +101,27 @@ assert.equal(offer1.from.id,'mpapePickup');assert.equal(offer1.to.id,'emab');ass
 assert.equal(q.survival.ride.serial,0);assert.equal(q.survival.ride.trip,null);
 skipRideOffer(q);
 assert.equal(quoteNextRide(q,p).from.id,'emab');assert.equal(q.survival.ride.failed,0);
-console.log('Taxi dispatch, interactive ride quote/decline, physically driven curb stops, route chevrons, paid fare, takeover, explosion, hospital cash clamp, and 20% taxi allocation passed.');
+
+// Phase 6: passenger portraits, multi-offer selection, After-Hours surge & clean streak bonus.
+for(const name of ['Nafisa','Chinedu','Sade','Ibrahim','Kemmy','Obinna','Tosin','Halima']){
+  const pid=resolvePortraitId(name);
+  assert.notEqual(pid,'default',name+' has bespoke portrait');
+  assert(passengerPersona(name).trait.length>4);
+}
+assert(isAfterHoursMinute(1230)&&!isAfterHoursMinute(720));
+const dayOffers=quoteRideOffers(q,p,3,{minute:720,allDistricts:true});
+const nightOffers=quoteRideOffers(q,p,3,{minute:1230,allDistricts:true});
+assert.equal(dayOffers.length,3);assert.equal(nightOffers.length,3);
+assert.equal(new Set(dayOffers.map(o=>o.from.id+'>'+o.to.id)).size,3);
+assert(nightOffers[0].fare>dayOffers[0].fare&&nightOffers[0].surge===1.2);
+const streakCar=newCareer({},'amina');streakCar.survival.ride.enabled=true;
+for(let n=0;n<2;n++){
+  const start=streakCar.cash;
+  const req=receiveRide(streakCar,p,n*200);assert.equal(req.id,'rideaccept');
+  const trip=streakCar.survival.ride.trip;
+  rideAt(streakCar,trip.from,n*200+5,true);
+  const done=rideAt(streakCar,trip.to,n*200+25,true);
+  assert.equal(done.id,'ridepaid');assert.equal(done.report.streak,n+1);
+  if(n===1)assert(done.report.streakBonus>0&&streakCar.cash===start+done.report.pay);
+}
+console.log('Taxi dispatch, interactive ride quote/decline, multi-offer surge, clean streak bonuses, curb stops, portraits, recovery, and 20% taxi allocation passed.');

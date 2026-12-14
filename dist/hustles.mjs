@@ -1,4 +1,5 @@
 import {RidePhase,quoteFare,health,crashImpact,medicalBill,harshWear} from './taxiDispatch.mjs';
+import {passengerPersona} from './portraits.mjs';
 import {places,routeBetween} from './cityMap.mjs';
 const section=(at,task)=>({at,task});
 const question=(at,task,choices,correct)=>({at,task,choices,correct});
@@ -68,7 +69,7 @@ const byId=Object.fromEntries(hustles.map(h=>[h.id,h]));
 const clamp=(x,min,max)=>Math.min(max,Math.max(min,x));
 export function newSurvival(){
  return {discovered:[],progress:{},job:null,lastResult:null,total:0,departure:null,housed:false,carMode:'pool',vehicleHealth:100,driverHealth:100,
-   ride:{enabled:false,totaled:false,health:100,completed:0,failed:0,stars:0,earnings:0,serial:0,trip:null,report:null}};
+   ride:{enabled:false,totaled:false,health:100,completed:0,failed:0,stars:0,earnings:0,serial:0,streak:0,trip:null,report:null}};
 }
 export function reviveSurvival(raw){
  const def=newSurvival();return {...def,...raw,vehicleHealth:health(raw?.vehicleHealth,raw?.carMode==='taxi'&&raw?.ride?.enabled?health(raw.ride.health):100),driverHealth:health(raw?.driverHealth),ride:{...def.ride,...raw?.ride}};
@@ -137,26 +138,50 @@ export function finishJob(c,win,message,countEnergy){
 }
 const names=['Nafisa','Chinedu','Sade','Ibrahim','Kemmy','Obinna','Tosin','Halima'];
 const lanes=[['mpapePickup','emab'],['emab','ap'],['ap','office'],['office','clinic'],['clinic','market'],['market','plaza'],['plaza','studio'],['studio','benson'],['benson','office']];
-export function quoteNextRide(c,p){
+const extraLanes=[['mpapePickup','secretariat'],['wusepark','hearing-house'],['market','lakeboard'],['office','lugbe-park'],['studio','lugbe-hub'],['ap','estate-desk']];
+function ridePool(c,allDistricts){
+  const unlocked=new Set(c.lakefront?.unlocked_districts??[]);
+  return lanes.concat(extraLanes.filter(([,to])=>{
+    const dst=places[to];
+    if(!dst)return false;
+    if(allDistricts)return true;
+    if(dst.lugbe)return unlocked.has('lugbe');
+    if(dst.asokoro)return unlocked.has('asokoro');
+    if(dst.lake)return unlocked.has('jabi-lakefront');
+    return true;
+  }));
+}
+export function quoteNextRide(c,p,opts={}){
  const r=c.survival.ride;
  if(!r.enabled||r.totaled||r.trip||c.survival.job||c.gig||c.fuel<=0)return null;
- const serial=r.serial;
- const pair=lanes[serial%lanes.length],from=places[pair[0]],to=places[pair[1]];
+ const pool=ridePool(c,opts.allDistricts);
+ const slot=r.serial+(opts.offset??0);
+ const pair=pool[slot%pool.length],from=places[pair[0]],to=places[pair[1]];
  const approach=routeBetween(p,from).distance,meters=routeBetween(from,to).distance;
  const pickupLimit=Math.max(38,Math.ceil(25+approach/10));
- return {from,to,name:names[serial%names.length],approach,meters,pickupLimit,etaSec:Math.max(18,Math.ceil((approach+meters)/14)),...quoteFare(meters,to.id)};
+ const name=names[slot%names.length],persona=passengerPersona(name);
+ return {slot,from,to,name,trait:persona.trait,approach,meters,pickupLimit,etaSec:Math.max(18,Math.ceil((approach+meters)/14)),...quoteFare(meters,to.id,opts)};
+}
+export function quoteRideOffers(c,p,count=3,opts={}){
+  const offers=[],seen=new Set();
+  for(let offset=0;offers.length<count&&offset<10;offset++){
+    const q=quoteNextRide(c,p,{...opts,offset});
+    if(!q)break;
+    const key=q.from.id+'>'+q.to.id;
+    if(seen.has(key))continue;
+    seen.add(key);offers.push(q);
+  }
+  return offers;
 }
 export function skipRideOffer(c){const r=c.survival.ride;if(r&&!r.trip)r.serial++;}
-export function receiveRide(c,p,clock){
+export function receiveRide(c,p,clock,opts={}){
  const r=c.survival.ride;
- if(!r.enabled||r.totaled||r.trip||c.survival.job||c.gig||c.fuel<=0)return outcome('blocked','Ride requests aren’t available.');
- const serial=r.serial++;
- const pair=lanes[serial%lanes.length], from=places[pair[0]],to=places[pair[1]];
- const approach=routeBetween(p,from).distance, meters=routeBetween(from,to).distance;
- const pickupLimit=Math.max(38,Math.ceil(25+approach/10));
- r.trip={from:from.id,to:to.id,name:names[serial%names.length],stage:RidePhase.AWAITING_PICKUP,deadline:clock+pickupLimit,...quoteFare(meters,to.id),
-  meters,comfort:100,lastSpeed:0,lastTurn:0,harsh:0,impact:0};
- return outcome('rideaccept','New ride · '+r.trip.name+' · '+from.short+' → '+to.short+' · ₦'+r.trip.fare.toLocaleString('en-NG')+' ('+r.trip.tier+')',from.id);
+ const q=quoteNextRide(c,p,opts);
+ if(!q)return outcome('blocked','Ride requests aren’t available.');
+ r.serial=q.slot+1;
+ r.trip={from:q.from.id,to:q.to.id,name:q.name,trait:q.trait,stage:RidePhase.AWAITING_PICKUP,deadline:clock+q.pickupLimit,fare:q.fare,tier:q.tier,surge:q.surge??1,
+  meters:q.meters,comfort:100,lastSpeed:0,lastTurn:0,harsh:0,impact:0};
+ return outcome('rideaccept','New ride · '+r.trip.name+' · '+q.from.short+' → '+q.to.short+' · ₦'+r.trip.fare.toLocaleString('en-NG')+' ('+r.trip.tier+')',q.from.id);
 }
 export function rideAt(c,spot,clock,slow){
  const r=c.survival.ride,t=r.trip;
@@ -167,15 +192,19 @@ export function rideAt(c,spot,clock,slow){
    return outcome('rideboard',t.name+' is aboard. Brake gently, ease through bends, and head to '+places[t.to].short+'.',t.to);
  }
  const stars=clamp(Math.round(t.comfort/20),1,5);
- const baseFare=t.fare??quoteFare(t.meters,t.to).fare,tip=stars>=4?Math.round(baseFare*(stars===5?.16:.07)/10)*10:0;
- const boosted=c.upgrades?.scanner?Math.round((baseFare+tip)*1.15):baseFare+tip;
- const pay=credit(c,boosted);
- r.report={name:t.name,stars,pay,tip,meters:t.meters,comfort:Math.round(t.comfort),harsh:t.harsh,impacts:t.impact};
+ const baseFare=t.fare??quoteFare(t.meters,t.to).fare;
+ r.streak=stars>=4?(r.streak??0)+1:0;
+ const streakBonus=r.streak>=2?Math.min(1200,(r.streak-1)*350):0;
+ const starTip=stars>=4?Math.round(baseFare*(stars===5?.16:.07)/10)*10:0;
+ const tip=starTip+streakBonus;
+ const booster=c.upgrades?.scanner?Math.round((baseFare+tip)*.15):0;
+ const pay=credit(c,baseFare+tip+booster);
+ r.report={name:t.name,stars,pay,baseFare,tip,streakBonus,booster,streak:r.streak,tier:t.tier??'Standard',surge:t.surge??1,meters:t.meters,comfort:Math.round(t.comfort),harsh:t.harsh,impacts:t.impact};
  r.completed++;r.stars+=stars;r.earnings+=pay;r.trip=null;c.energy=Math.max(0,c.energy-4);
  return outcome('ridepaid',t.name+' rated the ride '+stars+'/5 · '+(t.meters/1000).toFixed(2)+' km · ₦'+pay.toLocaleString('en-NG')+(tip?' including tip.':'.'),null,{report:r.report});
 }
 export function failRide(c,why){
- const r=c.survival.ride;if(r.trip){r.failed++;r.trip=null;}return outcome('ridefailed',why+' No fare was paid.');
+ const r=c.survival.ride;if(r.trip){r.failed++;r.streak=0;r.trip=null;}return outcome('ridefailed',why+' No fare was paid.');
 }
 export function tickSurvival(c,now){
  const s=c.survival,t=s.ride.trip,j=s.job;
@@ -216,11 +245,11 @@ export function clearDrivingWork(c,reason){
  if(c.order){if(c.order.stage==='collect')c.cash+=c.order.quote??0;c.order=null;}
  return ride;
 }
-export function takeStreetTaxi(c,p,clock){
+export function takeStreetTaxi(c,p,clock,opts={}){
  const s=c.survival,r=s.ride;
  clearDrivingWork(c,'Previous work cancelled.');
  s.carMode='taxi';s.vehicleHealth=100;r.health=100;r.enabled=true;r.totaled=false;
- return receiveRide(c,p,clock);
+ return receiveRide(c,p,clock,opts);
 }
 function wreckResponse(c,state){
  const s=c.survival;

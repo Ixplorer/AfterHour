@@ -9,6 +9,7 @@ import {softenHeading} from './view.mjs';
 import {courier} from './courier.mjs';
 import {furnishWuse} from './wuseWorld.mjs';
 import {makeStreetCar,updateStreetTraffic,routeFromNodes,carPosition,gridSignals} from './streetLife.mjs';
+import {passengerPersona} from './portraits.mjs';
 import {signalPhase} from './wuseMap.mjs';
 import {trafficVehicle} from './trafficModels.mjs';
 import {buildMarketLife} from './marketLife.mjs';
@@ -406,7 +407,16 @@ export function buildCity(scene,gl){
     scene.add(ped.g);ped.g.visible=false;
     roamers.push({ped,x:dr.x,z:dr.z,tx,tz,span:7.5+(i%4)*1.6,speed:1.15+(i%3)*.22,phase:i*.95,dir:h?1:-1,walkT:0,pause:0,hailing:false});
   }
-  const passenger=courier('amina',{jacket:0xa48053,pants:0x394555,trim:0xaf946d},{civilian:true,seed:4.1});passenger.g.visible=false;scene.add(passenger.g);
+  const passengerPool=new Map();
+  function passengerModel(name='Nafisa'){
+    if(!passengerPool.has(name)){
+      const ps=passengerPersona(name);
+      const rig=courier(ps.shape,{jacket:ps.jacketHex,pants:0x394555,trim:0xcac4b0,...(ps.wrapHex?{wrap:ps.wrapHex}:{}),...(ps.capHex?{cap:ps.capHex}:{})},{civilian:true,height:ps.height,seed:4.1});
+      rig.g.visible=false;scene.add(rig.g);passengerPool.set(name,rig);
+    }
+    return passengerPool.get(name);
+  }
+  passengerModel('Nafisa');
   const ring=new T.Mesh(new T.RingGeometry(.89,1,32),new T.MeshBasicMaterial({color:0x88efd8,transparent:true,opacity:.51,side:T.DoubleSide,depthWrite:false}));
   ring.rotation.x=-Math.PI/2;ring.scale.set(1.58,2.64,1);ring.position.y=.08;drive.add(ring);
   const walkers={};for(const key of ['amina','tunde']){walkers[key]=courier(key);scene.add(walkers[key].g);}
@@ -451,12 +461,16 @@ export function buildCity(scene,gl){
   const beacon=new T.Group();scene.add(beacon);
   mesh(cyl,.13,3.12,.13,0,1.56,0,0x687785,{target:beacon});
   const glow=mesh(ball,.30,.22,.30,0,3.29,0,0xc2ffe7,{target:beacon,lit:true});
-  const stopRing=new T.Mesh(new T.RingGeometry(.84,1,44),new T.MeshBasicMaterial({color:0xffd384,side:T.DoubleSide,transparent:true,opacity:.96,depthWrite:false,toneMapped:false}));
+  const stopRing=new T.Mesh(new T.RingGeometry(.80,1,44),new T.MeshBasicMaterial({color:0xffd384,side:T.DoubleSide,transparent:true,opacity:.98,depthWrite:false,toneMapped:false}));
   stopRing.rotation.x=-Math.PI/2;scene.add(stopRing);
-  const stopFill=new T.Mesh(new T.CircleGeometry(1,44),new T.MeshBasicMaterial({color:0xffd384,side:T.DoubleSide,transparent:true,opacity:.26,depthWrite:false}));
+  const stopInner=new T.Mesh(new T.RingGeometry(.44,.56,44),new T.MeshBasicMaterial({color:0xfff0c4,side:T.DoubleSide,transparent:true,opacity:.92,depthWrite:false,toneMapped:false}));
+  stopInner.rotation.x=-Math.PI/2;scene.add(stopInner);
+  const stopFill=new T.Mesh(new T.CircleGeometry(1,44),new T.MeshBasicMaterial({color:0xffd384,side:T.DoubleSide,transparent:true,opacity:.32,depthWrite:false}));
   stopFill.rotation.x=-Math.PI/2;scene.add(stopFill);
-  const stopPillar=new T.Mesh(cyl,new T.MeshBasicMaterial({color:0xffd384,transparent:true,opacity:.14,depthWrite:false,toneMapped:false}));
-  stopPillar.scale.set(1.1,6.5,1.1);scene.add(stopPillar);
+  const stopPillar=new T.Mesh(cyl,new T.MeshBasicMaterial({color:0xffd384,transparent:true,opacity:.24,depthWrite:false,toneMapped:false}));
+  stopPillar.scale.set(.95,9.5,1);scene.add(stopPillar);
+  const stopBeacon=new T.Mesh(new T.OctahedronGeometry(.62,0),new T.MeshBasicMaterial({color:0xffe49c,toneMapped:false}));
+  scene.add(stopBeacon);
   const arrowMat=new T.MeshBasicMaterial({color:0x82ffe2,transparent:true,opacity:.88,depthWrite:false});
   const arrows=Array.from({length:12},()=>{
     const o=new T.Group();
@@ -524,7 +538,7 @@ export function buildCity(scene,gl){
       for(const m of facadeMats)if(m.emissiveMap)m.emissiveIntensity=glowLevel;
     },
     update(dt,t,actor,mode,stop,target,controls,guide={}){
-      const {zone,pickup,board=0,path,crash,headlights=false,taskSites,courtyard,camMode='chase',carHealth=100,minute=720,night=false,honked=false,taxiHail=false,onTrafficAlert=null}=guide;
+      const {zone,pickup,passengerName='Nafisa',board=0,path,crash,headlights=false,taskSites,courtyard,camMode='chase',carHealth=100,minute=720,night=false,honked=false,taxiHail=false,onTrafficAlert=null}=guide;
       const {x,z,yaw}=actor;
       for(const s of signalLamps){
         if(Math.hypot(s.x-x,s.z-z)>210)continue;
@@ -590,11 +604,16 @@ export function buildCity(scene,gl){
       ring.visible=mode==='drive';
       if(headbeams.parent!==vehicle)vehicle.add(headbeams);
       headbeams.visible=Boolean(headlights&&mode==='drive'&&!crash);
-      passenger.g.visible=Boolean(pickup&&Math.hypot(pickup.x-x,pickup.z-z)<105);
-      if(passenger.g.visible){
-        const b=doorFor(pickup);const wx=pickup.x+(b.x-pickup.x)*.72,wz=pickup.z+(b.z-pickup.z)*.72;
-        passenger.g.position.set(range(wx,x,board),.15,range(wz,z,board));
-        passenger.g.rotation.y=-Math.atan2(x-passenger.g.position.x,passenger.g.position.z-z);if(board>.05)passenger.walk(dt,2);else passenger.pose(dt,0,true);
+      const activePax=pickup?passengerModel(passengerName):null;
+      for(const rig of passengerPool.values())if(rig!==activePax)rig.g.visible=false;
+      if(activePax){
+        activePax.g.visible=Boolean(pickup&&Math.hypot(pickup.x-x,pickup.z-z)<125);
+        if(activePax.g.visible){
+          const b=doorFor(pickup);const wx=pickup.x+(b.x-pickup.x)*.72,wz=pickup.z+(b.z-pickup.z)*.72;
+          activePax.g.position.set(range(wx,x,board),.15,range(wz,z,board));
+          activePax.g.rotation.y=-Math.atan2(x-activePax.g.position.x,activePax.g.position.z-z);
+          if(board>.05)activePax.walk(dt,2.2);else activePax.pose(dt,0,true);
+        }
       }
       for(const [k,m] of Object.entries(walkers))m.g.visible=mode==='walk'&&m===w;
       if(mode==='walk'){w.g.position.set(x,.11,z);w.g.rotation.y=softenHeading(w.g.rotation.y,-yaw,dt);w.walk(dt,actor.walkSpeed??0);}
@@ -637,13 +656,14 @@ export function buildCity(scene,gl){
         car.g.rotation.x+=(targetDive-car.g.rotation.x)*Math.min(1,dt*10);
         car.g.userData.animate(dt,car.currentSpeed,car.braking,night,car.blinkDir,car.alert);
       }
-      stopRing.visible=stopFill.visible=stopPillar.visible=Boolean(zone&&!crash);
+      stopRing.visible=stopInner.visible=stopFill.visible=stopPillar.visible=stopBeacon.visible=Boolean(zone&&!crash);
       if(zone){
-       const color=pickup?0xffd384:0x82ffe2;stopRing.material.color.setHex(color);stopFill.material.color.setHex(color);stopPillar.material.color.setHex(color);
-       stopRing.position.set(zone.x,.14,zone.z);stopFill.position.set(zone.x,.125,zone.z);stopPillar.position.set(zone.x,3.3,zone.z);
-       const pulse=1+.06*Math.sin(t*4.5);
-       stopRing.scale.set(zone.radius*pulse,zone.radius*pulse,1);stopFill.scale.set(zone.radius,zone.radius,1);
-       stopRing.material.opacity=.80+.18*Math.sin(t*3.8)**2;
+       const color=pickup?0xffd384:0x82ffe2;stopRing.material.color.setHex(color);stopInner.material.color.setHex(pickup?0xfff1c9:0xc8ffef);stopFill.material.color.setHex(color);stopPillar.material.color.setHex(color);stopBeacon.material.color.setHex(color);
+       stopRing.position.set(zone.x,.14,zone.z);stopInner.position.set(zone.x,.155,zone.z);stopFill.position.set(zone.x,.125,zone.z);stopPillar.position.set(zone.x,4.75,zone.z);
+       stopBeacon.position.set(zone.x,4.8+Math.sin(t*3.8)*.35,zone.z);stopBeacon.rotation.y=t*1.8;
+       const pulse=1+.06*Math.sin(t*4.5),inPulse=Math.max(.35,1-.32*((t*.9)%1));
+       stopRing.scale.set(zone.radius*pulse,zone.radius*pulse,1);stopInner.scale.set(zone.radius*inPulse,zone.radius*inPulse,1);stopFill.scale.set(zone.radius,zone.radius,1);
+       stopRing.material.opacity=.82+.18*Math.sin(t*3.8)**2;
       }
       if(previousRoute!==path){previousRoute=path;marks=path?roadChevrons(path).filter(p=>roadway(p.x,p.z)):[];}
       arrows.forEach((o,i)=>{const m=marks[i];o.visible=Boolean(m&&!crash);if(m){o.position.set(m.x,.152,m.z);o.rotation.y=m.yaw;}});

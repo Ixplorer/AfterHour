@@ -33,7 +33,29 @@ const PALETTES = {
   tobi: {skin: '#825036', shirt: '#5b5685', hair: '#1d1b24', bg: '#252336', ring: '#c8b9ec', glasses: true},
   bala: {skin: '#6e402a', shirt: '#3b6d6c', hair: '#1f2026', bg: '#1e2f30', ring: '#93d9c8', cap: '#2b474a'},
   nadia: {skin: '#7d4c32', shirt: '#9c5a44', hair: '#1c181f', bg: '#302422', ring: '#f6c97e', scarf: '#e3a65e'},
+  nafisa: {skin: '#7c4b32', shirt: '#2b6f62', hair: '#1c181f', bg: '#1d332d', ring: '#7be7c8', scarf: '#e9c77b', bodyShape: 'amina', height: .98, jacketHex: 0x2b6f62, wrapHex: 0xe9c77b, trait: 'Precise · Prefers calm corners'},
+  chinedu: {skin: '#75462e', shirt: '#496389', hair: '#1c1c22', bg: '#202939', ring: '#94c3f5', glasses: true, bodyShape: 'tunde', height: 1.03, jacketHex: 0x496389, trait: 'Urgent · Hates waiting at curbs'},
+  sade: {skin: '#865337', shirt: '#9e536b', hair: '#1d1920', bg: '#2f212b', ring: '#f2adc6', scarf: '#d4829c', bodyShape: 'amina', height: .99, jacketHex: 0x9e536b, wrapHex: 0xd4829c, trait: 'Plaza shopper · Generous tipper'},
+  ibrahim: {skin: '#6c3f28', shirt: '#8b7149', hair: '#1f2024', bg: '#2b251c', ring: '#f6cf84', cap: '#3e5446', beard: true, bodyShape: 'tunde', height: 1.04, jacketHex: 0x8b7149, capHex: 0x3e5446, trait: 'VIP regular · Smooth suspension'},
+  kemmy: {skin: '#824f35', shirt: '#6a528a', hair: '#1b1821', bg: '#272035', ring: '#d2b6f7', glasses: true, bodyShape: 'amina', height: .97, jacketHex: 0x6a528a, trait: 'Studio commuter · Night surge fan'},
+  obinna: {skin: '#73442c', shirt: '#45765c', hair: '#1b1d22', bg: '#1e3026', ring: '#9ee0b8', beard: true, bodyShape: 'tunde', height: 1.02, jacketHex: 0x45765c, trait: 'Wholesale buyer · Punctual'},
+  tosin: {skin: '#7d4c33', shirt: '#b16549', hair: '#1c1d22', bg: '#30221f', ring: '#ffb894', glasses: true, bodyShape: 'tunde', height: 1.00, jacketHex: 0xb16549, trait: 'Tech analyst · Tips 5-star rides'},
+  halima: {skin: '#6f412a', shirt: '#3e6d7d', hair: '#1b1920', bg: '#1d2d34', ring: '#8fdbf0', scarf: '#d9b578', bodyShape: 'amina', height: .98, jacketHex: 0x3e6d7d, wrapHex: 0xd9b578, trait: 'Hospital night shift · Steady pace'},
 };
+
+export function passengerPersona(name = '') {
+  const id = resolvePortraitId(name);
+  const spec = PALETTES[id];
+  return {
+    id,
+    shape: spec?.bodyShape ?? 'amina',
+    height: spec?.height ?? .99,
+    jacketHex: spec?.jacketHex ?? 0xa48053,
+    wrapHex: spec?.wrapHex ?? null,
+    capHex: spec?.capHex ?? null,
+    trait: spec?.trait ?? 'Abuja commuter',
+  };
+}
 
 const NAME_MATCH = [
   ['amina', 'amina'],
@@ -69,6 +91,14 @@ const NAME_MATCH = [
   ['tobi', 'tobi'],
   ['bala', 'bala'],
   ['nadia', 'nadia'],
+  ['nafisa', 'nafisa'],
+  ['chinedu', 'chinedu'],
+  ['sade', 'sade'],
+  ['ibrahim', 'ibrahim'],
+  ['kemmy', 'kemmy'],
+  ['obinna', 'obinna'],
+  ['tosin', 'tosin'],
+  ['halima', 'halima'],
 ];
 
 export function resolvePortraitId(whoOrTitle = '') {
