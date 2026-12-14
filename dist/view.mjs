@@ -32,7 +32,7 @@ export function softenHeading(from, to, dt) {
 
 export function cityDriveRig(speed, height, camMode = 'chase') {
   if (camMode === 'bonnet') return { distance: -1.16, height: 1.18, lead: 18, aimHeight: .96, shoulder: 0, fovOffset: 9 };
-  if (camMode === 'cockpit') return { distance: -.06, height: 1.25, lead: 14, aimHeight: 1.07, shoulder: -.34, fovOffset: 12 };
+  if (camMode === 'cockpit') return { distance: .08, height: 1.235, lead: 16, aimHeight: 1.09, shoulder: -.34, fovOffset: 10 };
   if (camMode === 'cinematic') {
     const v = clip(Math.abs(speed), 0, 32);
     return { distance: 13.8 + .07 * v, height: 6.9 + .05 * v, lead: 7.2 + .12 * v, aimHeight: 1.15, shoulder: 1.6, fovOffset: -2 };

@@ -23,7 +23,7 @@ function mat(color,lit=false){
   return mats.get(key);
 }
 export function buildCity(scene,gl){
-  const props=[],roads=[],pavers=[],chunks=[],facades=[],walkBlockers=[],axes=new T.Object3D(),col=new T.Color();
+  const props=[],roads=[],pavers=[],fronds=[],foliage=[],cones=[],litBoxes=[],chunks=[],facades=[],walkBlockers=[],axes=new T.Object3D(),col=new T.Color();
   const add=(list,w,h,d,x,y,z,c,rot=0)=>list.push([w,h,d,x,y,z,c,rot]);
   const box=(...x)=>add(props,...x);
   const mesh=(geo,w,h,d,x,y,z,color,{target=scene,lit=false,cast=false}={})=>{
@@ -40,26 +40,28 @@ export function buildCity(scene,gl){
     const o=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map,side:T.DoubleSide,toneMapped:false}));
     o.rotation.y=angle;o.position.set(x,y,z);scene.add(o);
   }
-  function batch(rows,kind=null,cast=false){
+  const eulerTmp=new T.Euler(0,0,0,'YXZ');
+  function batchGeo(geo,rows,{kind=null,cast=false,lit=false,rough=.88}={}){
     if(!rows.length)return;
-    const m=new T.InstancedMesh(cube,new T.MeshStandardMaterial({roughness:.89}),rows.length);
-    for(const [i,[w,h,d,x,y,z,c,r]] of rows.entries()){
-      axes.position.set(x,y,z);axes.rotation.set(0,r,0);axes.scale.set(w,h,d);axes.updateMatrix();
-      m.setMatrixAt(i,axes.matrix);m.setColorAt(i,col.setHex(c));
-    }
-    m.receiveShadow=true;m.castShadow=cast;if(kind)m.userData.floorKind=kind;m.computeBoundingSphere();scene.add(m);
-    const ctr=m.boundingSphere.center;let top=null;
-    if(kind&&gl){top=groundBatch(kind,rows);if(top){applyTactile(top.material,kind);scene.add(top);}}
-    if(m.boundingSphere.radius<360)chunks.push({m,top,x:ctr.x,z:ctr.z,r:m.boundingSphere.radius});
-  }
-  function partition(rows,kind=null,cast=false){
     const cells=new Map();
     for(const r of rows){
       const key=r[0]>450||r[2]>450?'whole':Math.floor(r[3]/170)+':'+Math.floor(r[5]/170);
       if(!cells.has(key))cells.set(key,[]);cells.get(key).push(r);
     }
-    for(const cell of cells.values())batch(cell,kind,cast);
+    for(const cell of cells.values()){
+      const m=new T.InstancedMesh(geo,lit?new T.MeshBasicMaterial({toneMapped:false}):new T.MeshStandardMaterial({roughness:rough}),cell.length);
+      for(const [i,[w,h,d,x,y,z,c,ry=0,rx=0,rz=0]] of cell.entries()){
+        axes.position.set(x,y,z);eulerTmp.set(rx,ry,rz,'YXZ');axes.quaternion.setFromEuler(eulerTmp);
+        axes.scale.set(w,h,d);axes.updateMatrix();
+        m.setMatrixAt(i,axes.matrix);m.setColorAt(i,col.setHex(c));
+      }
+      m.receiveShadow=!lit;m.castShadow=cast;if(kind)m.userData.floorKind=kind;m.computeBoundingSphere();scene.add(m);
+      const ctr=m.boundingSphere.center;let top=null;
+      if(kind&&gl){top=groundBatch(kind,cell);if(top){applyTactile(top.material,kind);scene.add(top);}}
+      if(m.boundingSphere.radius<360)chunks.push({m,top,x:ctr.x,z:ctr.z,r:m.boundingSphere.radius});
+    }
   }
+  const partition=(rows,kind=null,cast=false)=>batchGeo(cube,rows,{kind,cast,rough:.89});
   box(1110,.47,1170,20,-.31,-20,0x626750);
   box(218,.47,640,684,-.31,85,0x626750);
   box(520,.36,560,-445,-.28,505,0x5c634d);
@@ -67,7 +69,7 @@ export function buildCity(scene,gl){
   function lamp(x,z,dir){
     box(.18,5.3,.18,x,2.65,z,0x344252);
     box(.83,.12,.18,x+.37*dir,5.29,z,0x344252);
-    mesh(cube,.52,.08,.29,x+.78*dir,5.24,z,0xffd7a0,{lit:true});
+    litBoxes.push([.52,.08,.29,x+.78*dir,5.24,z,0xffd7a0]);
   }
   for(const e of streets.filter(e=>!e.wuse)){
     const h=e.axis==='h',midX=(e.x+e.u)/2,midZ=(e.z+e.v)/2;
@@ -88,7 +90,7 @@ export function buildCity(scene,gl){
         const mx=h?e.x+p:e.x,mz=h?e.z:e.z+p;
         box(.20,6.2,.20,mx,3.1,mz,0x344252);
         box(h?1.9:.22,.13,h?.22:1.9,mx,6.18,mz,0x344252);
-        for(const d of [-1,1])mesh(cube,.42,.08,.26,mx+(h?d*.92:0),6.10,mz+(h?0:d*.92),0xffe2ad,{lit:true});
+        for(const d of [-1,1])litBoxes.push([.42,.08,.26,mx+(h?d*.92:0),6.10,mz+(h?0:d*.92),0xffe2ad]);
       }
     }
     for(let p=14;p<e.length-14;p+=10.7){
@@ -127,7 +129,7 @@ export function buildCity(scene,gl){
     box(.28*s,3.1*s,.28*s,x,1.52*s,z,0x5a4636);
     const tones=[0x4d6b43,0x5c7a49,0x6e8550,0x405936];
     for(const [i,dx,dz,y,rx,ry] of [[0,0,0,3.85,1.42,1.02],[1,.74,.38,3.25,1.08,.85],[2,-.68,-.34,3.15,1.05,.82],[3,-.35,.64,3.45,.96,.80]]){
-      mesh(ball,rx*s,ry*s,rx*s,x+dx*s,y*s,z+dz*s,tones[(Math.abs(Math.round(x+z))+i)%4],{cast:true});
+      foliage.push([rx*s,ry*s,rx*s,x+dx*s,y*s,z+dz*s,tones[(Math.abs(Math.round(x+z))+i)%4]]);
     }
   }
   function palm(x,z,h=1,seed=0){
@@ -138,13 +140,9 @@ export function buildCity(scene,gl){
       box(.24*(1-k*.09)*s,1.32*s,.24*(1-k*.09)*s,bx,segY,bz,k%2?0x68523f:0x574333);
     }
     const topX=x+bend*.72*s, topZ=z+(seed%2?1:-1)*.32*s, topY=6.25*s;
-    const crown=new T.Group();crown.position.set(topX,topY,topZ);scene.add(crown);
     for(let i=0;i<6;i++){
-      const a=i*Math.PI/3+(seed*.4), frond=new T.Mesh(cube,mat(i%2?0x4b7743:0x5d894b));
-      frond.scale.set(.38*s,.09*s,2.35*s);
-      frond.position.set(Math.sin(a)*1.05*s,.12*s,Math.cos(a)*1.05*s);
-      frond.rotation.set(.38,a,0,'YXZ');
-      frond.castShadow=true;crown.add(frond);
+      const a=i*Math.PI/3+(seed*.4);
+      fronds.push([.38*s,.09*s,2.35*s,topX+Math.sin(a)*1.05*s,topY+.12*s,topZ+Math.cos(a)*1.05*s,i%2?0x4b7743:0x5d894b,a,.38,0]);
     }
   }
   function gardenTree(x,z,s,seed){
@@ -152,7 +150,7 @@ export function buildCity(scene,gl){
     box(.24*s,3*s,.25*s,x,1.48*s,z,0x614d37);
     const shades=[0x536a41,0x617b47,0x758550,0x405937];
     for(const [i,dx,dz,y,r] of [[0,0,0,3.85,1.34],[1,.81,.42,3.18,1.02],[2,-.62,-.38,3.04,.98]]){
-      mesh(ball,r*s,r*s*.82,r*s,x+dx*s,y*s,z+dz*s,shades[(seed+i+40)%4],{cast:true});
+      foliage.push([r*s,r*s*.82,r*s,x+dx*s,y*s,z+dz*s,shades[(seed+i+40)%4]]);
     }
   }
   // Avenue palm corridors, Nigerian directional signs & commercial billboards.
@@ -285,14 +283,23 @@ export function buildCity(scene,gl){
     const fx=Math.sin(rot),fz=Math.cos(rot),side=[2.6,-2.6].find(d=>!roadway(kx+fx*d,kz+fz*d))??2.6;
     streetSpots.push({id:`${kind}-${streetSpots.length}`,kind,name:kind==='suya'?'Suya Grill Stand':'Roadside Vulcanizer',x:kx+fx*side,z:kz+fz*side,radius:2.8});
   }
-  // Abuja granite inselbergs (Aso Rock / Katampe horizon silhouette) + utility poles, transformers & transit shelters.
+  // Abuja granite inselbergs (Aso Rock / Katampe / Mpape rocks) + hillside neighborhood clusters, shelters & utilities.
   for(const [hx,hz,rx,ry,rz,col] of [
     [590,-560,92,78,84,0x5a5659],[535,-510,58,42,54,0x495b42],
     [685,-315,74,56,78,0x645d5a],[-545,-590,88,66,76,0x5a575b],
     [-490,-545,52,36,48,0x4a5d45],[465,565,78,52,72,0x605b58],
-    [-750,150,82,62,74,0x585559]
+    [-750,150,82,62,74,0x585559],
+    [526,-452,22,19,20,0x68615d],[548,-392,26,24,22,0x5e5856],[520,-344,18,14,17,0x736b65],
+    [542,-285,24,21,21,0x625c58],[575,-358,34,32,30,0x585354]
   ]){
-    mesh(ball,rx,ry,rz,hx,ry*.42-4,hz,col);
+    foliage.push([rx,ry,rz,hx,ry*.42-4,hz,col]);
+  }
+  for(const [i,mz] of [-482,-448,-378,-352,-286,-260].entries()){
+    const mx=492+(i%2)*10;
+    if(roadway(mx,mz)||districts.some(d=>Math.hypot(d.x-mx,d.z-mz)<30))continue;
+    building(mx,mz,11+(i%3)*2,10+(i%2)*2,i%3===0?'retail':'compound',i+71,{side:-1,angle:0,lot:true,openGate:true});
+    box(3.6,.42,1.6,mx-7.5,.21,mz+2.5,0x7e766b);
+    gardenTree(mx-7,mz-6,1.18,i+21);
   }
   for(const [bx,bz,rot] of [[-194,-245,Math.PI/2],[194,-42,Math.PI/2],[-194,196,Math.PI/2],[204,-258,Math.PI/2],[-414,-22,Math.PI/2],[17,-418,0],[-17,276,0],[204,236,Math.PI/2]]){
     if(roadway(bx,bz)||districts.some(d=>Math.hypot(d.x-bx,d.z-bz)<30)||streetSpots.some(sp=>Math.hypot(sp.x-bx,sp.z-bz)<10))continue;
@@ -413,7 +420,9 @@ export function buildCity(scene,gl){
   if(gl)for(const model of facades)applyTactile(model.material,model.userData.archRoof!=null?'zinc':'plaster');
   const life=buildMarketLife({places,scene,box,mesh,cube,ball,sign});
   partition(roads,'asphalt');partition(pavers,'concrete');partition(props.filter(r=>r[1]<.24));partition(props.filter(r=>r[1]>=.24),null,true);
-  for(let i=0;i<14;i++){const m=mesh(cone,35+rand(i*34)*36,42+rand(i*154)*55,25+rand(i*77)*22,-566+i*86,0,-1170-rand(i*36)*65,0x747381);m.rotation.y=i*1.74;}
+  batchGeo(cube,fronds,{cast:true,rough:.82});batchGeo(cube,litBoxes,{lit:true});batchGeo(ball,foliage,{cast:true,rough:.90});
+  for(let i=0;i<14;i++)cones.push([35+rand(i*34)*36,42+rand(i*154)*55,25+rand(i*77)*22,-566+i*86,0,-1170-rand(i*36)*65,0x747381,i*1.74]);
+  batchGeo(cone,cones,{rough:.94});
   const sun=mesh(ball,14,14,14,-186,104,-1190,0xffd3a4,{lit:true});sun.material.fog=false;
   const drive=sculptedVehicle(0x284667,{player:true,shadow});scene.add(drive);
   const headbeams=new T.Group();
@@ -641,7 +650,7 @@ export function buildCity(scene,gl){
       vehicle.rotation.x=mode==='drive'?(actor.pitch??0):0;
       vehicle.rotation.z=mode==='drive'?(actor.roll??0):0;
       vehicle.userData.setDamage?.(carHealth/100);
-      vehicle.userData.setCabinVisible?.(camMode!=='cockpit'&&camMode!=='bonnet');
+      vehicle.userData.setCabinVisible?.(camMode!=='cockpit'&&camMode!=='bonnet',camMode==='cockpit');
       vehicle.userData.setDoorOpen?.(mode==='drive'&&pickup?board:0);
       if(mode==='drive'){const braking=controls.down||controls.space;
         if(actor.vehicle==='prado'||actor.vehicle==='bike')vehicle.userData.animate?.(dt,actor.vel,braking);

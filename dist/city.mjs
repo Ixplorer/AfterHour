@@ -1126,7 +1126,11 @@ function loop(now){
       const accel=dt>0?(actor.vel-oldVel)/dt:0;
       const targetPitch=clamp(-accel*.003,-.048,.048);
       const targetRoll=clamp(-ctl.turn*Math.min(1,Math.abs(actor.vel)/15)*.058-(actor.slip??0)*.012,-.075,.075);
-      const spring=(pos,vel,target,k,damp)=>{const f=(target-pos)*k-vel*damp;const nv=vel+f*dt;return [pos+nv*dt,nv];};
+      const spring=(pos,vel,target,k,damp)=>{
+        let p=Number.isFinite(pos)?pos:0,v=Number.isFinite(vel)?vel:0;
+        for(let r=dt;r>0;){const s=Math.min(.016,r);r-=s;const f=(target-p)*k-v*damp;v=clamp(v+f*s,-3.5,3.5);p=clamp(p+v*s,-.18,.18);}
+        return [p,v];
+      };
       [actor.pitch,actor.pitchVel]=spring(actor.pitch??0,actor.pitchVel??0,targetPitch,72,11);
       [actor.roll,actor.rollVel]=spring(actor.roll??0,actor.rollVel??0,targetRoll,78,11.5);
       [actor.bounce,actor.bounceVel]=spring(actor.bounce??0,actor.bounceVel??0,0,115,12);

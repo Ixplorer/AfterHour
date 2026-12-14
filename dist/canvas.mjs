@@ -108,6 +108,7 @@ export class CanvasRenderer{
         let m=obj.matrixWorld.elements;
         const geo=obj.geometry;
         if(geo.type==='PlaneGeometry'&&(geo.parameters.width!==1||geo.parameters.height!==1)){m=Array.from(m);for(let i=0;i<3;i++){m[i]*=geo.parameters.width;m[i+4]*=geo.parameters.height;}}
+        if(geo.type==='CylinderGeometry'&&geo.parameters){const gp=geo.parameters,d=Math.max(gp.radiusTop??1,gp.radiusBottom??1),ry=gp.height??1;if(d!==1||ry!==1){m=Array.from(m);for(let i=0;i<3;i++){m[i]*=d;m[i+4]*=ry;m[i+8]*=d;}}}
         if(geo.type==='OctahedronGeometry'&&geo.parameters?.radius!==1){const rad=geo.parameters.radius;m=Array.from(m);for(let i=0;i<11;i++)if(i%4!==3)m[i]*=rad;}
         const c=obj.material.color;c.getRGB(vec,T.SRGBColorSpace);
         const visual=obj.userData.facade?{facade:obj.userData.facade}:obj.userData.radial?{radial:obj.userData.radial}:obj.userData.bodyFinish?{bodyFinish:true}:obj.userData.tactileTint?{tactile:obj.userData.tactileTint}:null;

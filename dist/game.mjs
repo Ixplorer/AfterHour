@@ -810,7 +810,7 @@ function tick(now){
   if(!document.hidden){
     storyAvgMs=storyAvgMs*.90+Math.min(250,raw*1000)*.10;
     storySlow=storyAvgMs>42?storySlow+1:Math.max(0,storySlow-1);
-    if(!storyEco&&storySlow>=24){storyEco=true;renderer.setPixelRatio(.74);if(renderer.shadowMap)renderer.shadowMap.enabled=false;if(width&&height)renderer.setSize(width,height,false);}
+    if(!storyEco&&storySlow>=24){storyEco=true;renderer.setPixelRatio(.74);if(renderer.shadowMap)renderer.shadowMap.enabled=false;if(viewportWidth&&viewportHeight)renderer.setSize(viewportWidth,viewportHeight,false);}
   }
   if(autoReport&&phase==='intro'&&!document.hidden){
     autoReport=false;history.replaceState(null,'',location.pathname);

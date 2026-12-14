@@ -57,14 +57,14 @@ export function loftBody(rings,centerY=.71){
   return indexedFaces(vertices,faces,centerY);
 }
 const body=loftBody([
-  [-2.18,.78,.42,.72],[-2.02,.92,.36,.84],[-1.68,.97,.35,.93],[-1.08,.99,.34,1.01],
-  [-.65,.995,.34,1.03],[.10,.995,.34,1.04],[.82,.995,.35,1.05],[1.42,.975,.36,1.01],
+  [-2.18,.78,.42,.72],[-2.02,.92,.36,.84],[-1.68,.97,.35,.93],[-1.08,.99,.34,.97],
+  [-.65,.995,.34,.95],[.10,.995,.34,.95],[.82,.995,.35,.95],[1.42,.975,.36,1.00],
   [1.92,.935,.39,.96],[2.16,.84,.43,.84]
 ]);
 export const glassShape=indexedFaces([
-  [-.81,.98,-1.14],[.81,.98,-1.14],[.65,1.42,-.54],[-.65,1.42,-.54],
-  [-.80,1.01,.20],[.80,1.01,.20],[.64,1.44,.16],[-.64,1.44,.16],
-  [-.78,1.02,1.16],[.78,1.02,1.16],[.61,1.39,.70],[-.61,1.39,.70]
+  [-.81,.95,-1.14],[.81,.95,-1.14],[.65,1.42,-.54],[-.65,1.42,-.54],
+  [-.80,.95,.20],[.80,.95,.20],[.64,1.44,.16],[-.64,1.44,.16],
+  [-.78,.96,1.16],[.78,.96,1.16],[.61,1.39,.70],[-.61,1.39,.70]
 ],[
   [0,1,2,3],[1,5,6,2],[5,9,10,6],[9,8,11,10],[8,4,7,11],[4,0,3,7],
   [3,2,6,7],[7,6,10,11],[0,4,5,1],[4,8,9,5]
@@ -80,7 +80,7 @@ function plateMaterial(text='ABJ·419AH'){
       c.fillStyle='#155e43';c.font='900 20px system-ui';c.fillText(text,w/2,32,w-10);
       c.strokeStyle='#243138';c.lineWidth=2;c.strokeRect(1,1,w-2,h-2);
     },{repeat:false});
-    palette.set(key,new T.MeshStandardMaterial({map:tex,roughness:.42,metalness:.15}));
+    palette.set(key,new T.MeshStandardMaterial({map:tex,roughness:.76,metalness:.04}));
   }
   return palette.get(key);
 }
@@ -88,11 +88,11 @@ function taxiCrownMat(){
   const key='taxicrown';
   if(!palette.has(key)){
     const tex=makeCanvasTex('city:taxicrown',128,40,(c,w,h)=>{
-      c.fillStyle='#f9d778';c.fillRect(0,0,w,h);
+      c.fillStyle='#df9f24';c.fillRect(0,0,w,h);
       c.fillStyle='#165b41';c.fillRect(0,0,w,6);c.fillRect(0,h-6,w,6);
       c.fillStyle='#111a18';c.font='900 22px system-ui';c.textAlign='center';c.textBaseline='middle';c.fillText('TAXI',w/2,h/2);
     },{repeat:false});
-    palette.set(key,new T.MeshBasicMaterial({map:tex,toneMapped:false}));
+    palette.set(key,new T.MeshStandardMaterial({map:tex,roughness:.72,emissive:0x4d370b,emissiveIntensity:.22}));
   }
   return palette.get(key);
 }
@@ -100,22 +100,39 @@ export function sculptedVehicle(color, {player=false,taxi=false,stripe=0x1b5e43,
   const g=new T.Group();shadow?.(0,.014,0,1.28,2.24,.41,g);
   const col=paint(color);
   const shell=mesh(g,body,col,1,1,1,0,0,0);shell.userData.bodyFinish=player;
-  // Interior cabin: seats, binnacle dashboard with gauges, center console, nav screen & steering wheel.
+  // Interior cabin: seats, hooded dashboard with crisp digital gauges, windscreen header & full circular wheel.
   const cabin=new T.Group();g.add(cabin);
   box(cabin,interiorMat,1.34,.08,1.56,0,.62,-.02);
-  box(cabin,interiorMat,1.38,.24,.40,0,.91,-.65);
-  box(cabin,trim,.56,.14,.18,-.34,1.02,-.58);
-  box(cabin,material(0x132028,.4,0,true),.44,.11,.05,-.34,.98,-.49);
-  box(cabin,material(0x52ebb9,.4,0,true),.13,.06,.02,-.42,.99,-.465);
-  box(cabin,material(0xffcf73,.4,0,true),.13,.06,.02,-.24,.99,-.465);
-  box(cabin,material(0x16242c,.4,0,true),.22,.12,.04,0,.97,-.48);
-  box(cabin,material(0x70d0ff,.4,0,true),.16,.075,.02,0,.98,-.46);
-  box(cabin,chrome,.52,.018,.04,0,.91,-.49);
-  box(cabin,trim,.16,.045,.03,0,1.34,-.48);
-  const steerPivot=new T.Group();steerPivot.position.set(-.34,1.01,-.50);steerPivot.rotation.x=-.38;cabin.add(steerPivot);
-  box(steerPivot,trim,.25,.035,.035,0,.11,0);box(steerPivot,trim,.25,.035,.035,0,-.11,0);
-  box(steerPivot,trim,.035,.25,.035,-.11,0,0);box(steerPivot,trim,.035,.25,.035,.11,0,0);
-  box(steerPivot,alloys,.20,.03,.03,0,0,0);
+  box(cabin,interiorMat,1.38,.25,.44,0,.92,-.66);
+  box(cabin,trim,.56,.14,.16,-.34,1.07,-.59);
+  box(cabin,material(0x132028,.5,0,true),.44,.11,.04,-.34,1.06,-.51);
+  box(cabin,material(0x52ebb9,.4,0,true),.15,.065,.02,-.42,1.06,-.49);
+  box(cabin,material(0xffcf73,.4,0,true),.15,.065,.02,-.24,1.06,-.49);
+  box(cabin,material(0x16242c,.5,0,true),.22,.12,.04,0,1.01,-.52);
+  box(cabin,material(0x70d0ff,.4,0,true),.16,.075,.02,0,1.02,-.50);
+  box(cabin,chrome,.52,.018,.04,0,.95,-.52);
+  const cockpitFrame=new T.Group();cockpitFrame.visible=false;cabin.add(cockpitFrame);
+  box(cockpitFrame,trim,1.44,.032,.055,0,1.475,-.55);
+  box(cockpitFrame,trim,.016,.028,.02,0,1.452,-.525);
+  box(cockpitFrame,trim,.13,.028,.018,0,1.430,-.52);
+  for(const side of [-1,1]){
+    const dx=side*-.05,dy=.505,dz=.49,len=Math.hypot(dx,dy,dz)+.04;
+    const p=new T.Mesh(cube,trim);
+    p.scale.set(.042,len,.042);
+    p.position.set(side*.71,.97+dy*.5,-1.04+dz*.5);
+    p.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),new T.Vector3(dx,dy,dz).normalize());
+    cockpitFrame.add(p);
+  }
+  const steerPivot=new T.Group();steerPivot.position.set(-.34,1.06,-.42);steerPivot.rotation.x=-.42;cabin.add(steerPivot);
+  const wheelMat=material(0x3a434e,.45,.25);
+  for(let i=0;i<16;i++){
+    const a=i*Math.PI/8,next=Math.cos(a),up=Math.sin(a);
+    const seg=box(steerPivot,i===4?material(0xe8b954,.5,.1):wheelMat,.026,.056,.024,next*.135,up*.135,0);
+    seg.rotation.z=a;
+  }
+  box(steerPivot,trim,.25,.024,.020,0,0,0);
+  box(steerPivot,trim,.024,.12,.020,0,-.06,0);
+  box(steerPivot,alloys,.068,.068,.024,0,0,.006);
   for(const sx of [-.34,.34]){
     box(cabin,interiorMat,.44,.16,.44,sx,.69,-.10);
     box(cabin,interiorMat,.42,.48,.14,sx,.96,.12).rotation.x=.16;
@@ -215,10 +232,11 @@ export function sculptedVehicle(color, {player=false,taxi=false,stripe=0x1b5e43,
     paxDoor.visible=player&&k>.04;
     paxDoor.rotation.y=-k*.62;
   };
-  g.userData.setCabinVisible=(show=true)=>{
+  g.userData.setCabinVisible=(show=true,frame=false)=>{
     cabin.visible=true;
     shell.visible=true;
     roofCap.visible=show;
+    cockpitFrame.visible=frame;
   };
   g.userData.animate=(dt,speed,steer=0,braking=false)=>{
     blinkAge+=dt;

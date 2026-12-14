@@ -344,26 +344,30 @@ export function renderCareerAccount(panel) {
         const joiner = signInPath.includes('?') ? '&' : '?';
         if (authMode === 'local') {
           const row = document.createElement('form');
+          row.method = 'POST';
+          row.action = `${signInPath}${joiner}return_to=${returnTarget}`;
           row.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap;margin:6px 0';
           const inp = document.createElement('input');
-          inp.type = 'text';inp.placeholder = 'Profile name (3+ chars, e.g. amina)';inp.maxLength = 32;
+          inp.type = 'text';inp.id = 'careerHandle';inp.name = 'handle';inp.autocomplete = 'username';
+          inp.placeholder = 'Profile name (3+ chars, e.g. amina)';inp.maxLength = 32;
           inp.style.cssText = 'flex:1;min-width:130px;padding:7px 9px;border-radius:8px;border:1px solid #7d9f9d7d;background:#101a26;color:#f4e7cc;font:inherit';
           const pin = document.createElement('input');
-          pin.type = 'password';pin.placeholder = 'Optional PIN (4+ chars)';pin.maxLength = 16;
+          pin.type = 'password';pin.id = 'careerPin';pin.name = 'pin';pin.autocomplete = 'current-password';
+          pin.placeholder = 'Optional PIN (4+ chars)';pin.maxLength = 16;
           pin.style.cssText = 'width:135px;padding:7px 9px;border-radius:8px;border:1px solid #7d9f9d7d;background:#101a26;color:#f4e7cc;font:inherit';
           const submit = document.createElement('button');
           submit.type = 'submit';submit.textContent = 'Enable local sync';
           row.onsubmit = e => {
-            e.preventDefault();
             const clean = inp.value.trim().toLowerCase().replace(/[^a-z0-9_-]/g, '');
             if (clean.length < 3) {
+              e.preventDefault();
               text.textContent = 'Enter a valid profile name (at least 3 letters or numbers).';
               inp.focus();
               return;
             }
+            inp.value = clean;
             const pinVal = pin.value.trim();
-            const qPin = pinVal.length >= 4 ? `&pin=${encodeURIComponent(pinVal)}` : '';
-            location.assign(`${signInPath}${joiner}return_to=${returnTarget}&handle=${encodeURIComponent(clean)}${qPin}`);
+            if (pinVal.length < 4) pin.value = '';
           };
           row.append(inp, pin, submit);
           panel.append(row);
