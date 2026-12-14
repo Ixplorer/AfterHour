@@ -43,9 +43,13 @@ export function buildPeople(scene){
   }
   const walkers=routes.map((points,i)=>{
     const [jacket,skin,light,pants]=styles[i%styles.length],skinStyle={jacket,skin,light,pants,knee:pants,trim:0xc7bda8};
-    if(i%5===1)skinStyle.wrap=0xba9677;
-    if(i%4===0)skinStyle.cap=0x5f4744;
-    const model=courier(i%3!==0?'amina':'tunde',skinStyle,{civilian:true,width:.91+(i%4)*.062,height:.9+(i%5)*.046,seed:i*2.6});
+    const fem=i%3!==0;
+    if(fem&&i%5===1)skinStyle.wrap=0xba9677;
+    if(!fem&&i%4===0)skinStyle.cap=0x5f4744;
+    if(i%3===2)skinStyle.glasses=true;
+    if(!fem&&i%2===1)skinStyle.beard=true;
+    if(i%4===1)skinStyle.bag=0x6b4b38;
+    const model=courier(fem?'amina':'tunde',skinStyle,{civilian:true,width:.91+(i%4)*.062,height:.9+(i%5)*.046,seed:i*2.6});
     scene.add(model.g);
     return {model,path:route(points,1.03+(i%4)*.15,2.7+i*3.71),heading:0,ready:false,index:i};
   });
@@ -67,7 +71,7 @@ export function buildPeople(scene){
       if(!p.ready){p.heading=r.yaw;p.ready=true;}
       const turn=Math.atan2(Math.sin(r.yaw-p.heading),Math.cos(r.yaw-p.heading));
       p.heading+=turn*(1-Math.exp(-5*dt));p.model.g.rotation.y=p.heading;
-      if(distance<42)p.model.walk(dt,r.moving);
+      if(distance<42)p.model.walk(dt,r.moving,!r.moving&&p.index%3===0?'phone':false);
     }
   }};
 }

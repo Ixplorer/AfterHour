@@ -9,7 +9,7 @@ import {softenHeading} from './view.mjs';
 import {courier} from './courier.mjs';
 import {furnishWuse} from './wuseWorld.mjs';
 import {makeStreetCar,updateStreetTraffic,routeFromNodes,carPosition,gridSignals} from './streetLife.mjs';
-import {passengerPersona} from './portraits.mjs';
+import {passengerPersona,npcAppearance} from './portraits.mjs';
 import {signalPhase} from './wuseMap.mjs';
 import {trafficVehicle} from './trafficModels.mjs';
 import {buildMarketLife} from './marketLife.mjs';
@@ -306,7 +306,8 @@ export function buildCity(scene,gl){
       if(name)sign(name,7,.9,door.x,2.23,door.z,Math.atan2(-d.nx,-d.nz),'#294a35');
       scene.add(radialPad(door.x,.215,door.z,3.9,3.9,d.color,.36));
       makeTaskSign(d.id,door.x-d.edge.dx*2.2,door.z-d.edge.dz*2.2);
-      const model=courier(i%2?'amina':'tunde',{jacket:d.color,trim:0xaab4a4,pants:0x3f4755},{civilian:true,seed:i*2.3});
+      const ap=npcAppearance(d.id);
+      const model=courier(ap.shape,ap.colors,{civilian:true,seed:i*2.3,height:ap.height});
       model.g.position.set(door.x+d.edge.dx*1.35,.17,door.z+d.edge.dz*1.35);
       model.g.rotation.y=Math.atan2(d.nx,d.nz);scene.add(model.g);npcs[d.id]=model;
       continue;
@@ -371,7 +372,8 @@ export function buildCity(scene,gl){
     scene.add(radialPad(door.x,.215,door.z,3.9,3.9,d.color,.32));
     makeTaskSign(d.id,door.x-(h?2.4:nx*2.2),door.z-(h?nz*2.2:2.4));
     for(const n of [-1,1])box(h?4.8:.13,.012,h?.13:4.8,d.x+(h?0:n*6),.08,d.z+(h?n*6:0),d.color);
-    const model=courier(i%3?'amina':'tunde',{jacket:d.color,trim:0xaab4a4,pants:0x3f4755,...(i%5===0?{cap:0x643f37}:{})},{civilian:true,seed:i*2.3,height:.95+i%4*.035});
+    const ap=npcAppearance(d.id);
+    const model=courier(ap.shape,ap.colors,{civilian:true,seed:i*2.3,height:ap.height});
     model.g.position.set(door.x+(h?1.35:0),.17,door.z+(h?0:1.35));model.g.rotation.y=h?(d.side>0?0:Math.PI):(d.side>0?Math.PI/2:-Math.PI/2);scene.add(model.g);npcs[d.id]=model;
   }
   if(gl)for(const model of facades)applyTactile(model.material,model.userData.archRoof!=null?'zinc':'plaster');
@@ -403,7 +405,8 @@ export function buildCity(scene,gl){
   const walkColors=[0x3d6d68,0x945947,0x4b5c7a,0xc29248,0x675678,0x4c7753];
   for(const [i,d] of districts.filter(x=>!x.edge&&!x.lake&&!x.hidden).slice(0,18).entries()){
     const dr=doorFor(d),h=d.axis==='h',tx=h?1:0,tz=h?0:1;
-    const ped=courier(i%2?'amina':'tunde',{jacket:walkColors[i%walkColors.length],pants:0x363d4a,trim:0xcac4b0,...(i%4===0?{wrap:0x9c5548}:{})},{civilian:true,seed:i*1.7,height:.95+(i%3)*.03});
+    const fem=i%2===0;
+    const ped=courier(fem?'amina':'tunde',{jacket:walkColors[i%walkColors.length],pants:0x363d4a,trim:0xcac4b0,...(fem&&i%4===0?{wrap:0x9c5548}:!fem&&i%3===1?{cap:0x3d4b52}:{}),...(i%5===0?{glasses:true}:{}),...(!fem&&i%6===1?{beard:true}:{}),...(i%3===0?{bag:0x6a4c39}:{})},{civilian:true,seed:i*1.7,height:.95+(i%3)*.03});
     scene.add(ped.g);ped.g.visible=false;
     roamers.push({ped,x:dr.x,z:dr.z,tx,tz,span:7.5+(i%4)*1.6,speed:1.15+(i%3)*.22,phase:i*.95,dir:h?1:-1,walkT:0,pause:0,hailing:false});
   }
@@ -612,18 +615,22 @@ export function buildCity(scene,gl){
           const b=doorFor(pickup);const wx=pickup.x+(b.x-pickup.x)*.72,wz=pickup.z+(b.z-pickup.z)*.72;
           activePax.g.position.set(range(wx,x,board),.15,range(wz,z,board));
           activePax.g.rotation.y=-Math.atan2(x-activePax.g.position.x,activePax.g.position.z-z);
-          if(board>.05)activePax.walk(dt,2.2);else activePax.pose(dt,0,true);
+          if(board>.05)activePax.walk(dt,2.2);else activePax.pose(dt,0,'hail');
         }
       }
       for(const [k,m] of Object.entries(walkers))m.g.visible=mode==='walk'&&m===w;
       if(mode==='walk'){w.g.position.set(x,.11,z);w.g.rotation.y=softenHeading(w.g.rotation.y,-yaw,dt);w.walk(dt,actor.walkSpeed??0);}
       for(const [k,m] of Object.entries(npcs)){
         const dist=Math.hypot(m.g.position.x-x,m.g.position.z-z);m.g.visible=dist<124;
-        if(dist<23){m.pose(dt,false,k===stop);if(k===stop)m.g.rotation.y=-Math.atan2(x-m.g.position.x,m.g.position.z-z);}
+        if(dist<23){
+          const greet=mode==='walk'&&dist<8&&k!==stop;
+          m.pose(dt,false,k===stop?'talk':greet?'hail':false);
+          if(k===stop||greet)m.g.rotation.y=softenHeading(m.g.rotation.y,-Math.atan2(x-m.g.position.x,m.g.position.z-z),dt);
+        }
       }
       wuse.update(t,x,z);
       life.update(dt,t,actor);
-      for(const r of roamers){
+      for(const [idx,r] of roamers.entries()){
         const close=Math.hypot(r.x-x,r.z-z)<112;
         r.ped.g.visible=close;
         if(!close)continue;
@@ -634,11 +641,15 @@ export function buildCity(scene,gl){
         const hailHere=Boolean(taxiHail)&&dist<36;
         if((honked&&dist<26)||movingCar){r.pause=Math.max(r.pause||0,honked?2.1:1.05);r.hailing=Boolean(honked||hailHere);}
         else if(hailHere){r.pause=Math.max(r.pause||0,.25);r.hailing=true;}
+        const checkingPhone=!r.hailing&&idx%4===2&&Math.sin(t*.42+r.phase)>.72&&dist>9;
         r.ped.g.position.set(rx,.17,rz);
         if((r.pause||0)>0){
           r.pause=Math.max(0,r.pause-dt);
           r.ped.g.rotation.y=-Math.atan2(x-rx,rz-z);
-          r.ped.pose(dt,false,Boolean(r.hailing||honked||hailHere));
+          r.ped.pose(dt,false,hailHere||honked?'hail':'talk');
+        }else if(checkingPhone){
+          r.ped.g.rotation.y=-Math.atan2(r.tx*velSign,-r.tz*velSign);
+          r.ped.pose(dt,0,'phone');
         }else{
           r.hailing=false;
           r.walkT=(r.walkT??0)+dt;

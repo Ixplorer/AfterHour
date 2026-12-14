@@ -200,6 +200,11 @@ export function courier(kind, overrides={}, options={}){
     if(!civilian&&a){const lash=peb(head,0x191417,.017,.0022,.004,x,.165,-.086);lash.rotation.z=x<0?.16:-.16;}
   }
   peb(head,p.shade,civilian?.026:.019,.0035,.006,0,.087,-.078);
+  if(p.glasses){
+    for(const side of [-1,1])tab(head,0xd6cbb6,.028,.017,.004,side*.034,.158,-.093);
+    tab(head,0xd6cbb6,.012,.0035,.004,0,.161,-.093);
+  }
+  if(civilian&&p.beard)peb(head,p.hair,.055,.020,.040,0,.069,-.042);
   if(!civilian&&!p.wrap&&!p.cap){
     for(const side of [-1,1]){
       peb(head,0xf6e5cb,.0025,.0025,.0025,side*.034-.002,.160,-.093);
@@ -283,7 +288,9 @@ export function courier(kind, overrides={}, options={}){
     fingers.rotation.x=.14;fingers.rotation.z=side*.12;
     const thumb=peb(hand,p.skin,.011,.023,.012,-side*.009,-.022,-.029);
     thumb.rotation.x=.32;thumb.rotation.z=side*.16;
-    arms.push({shoulder,elbow,hand,side});
+    const phoneProp=side>0?tab(hand,0x1c2732,.010,.028,.018,-side*.016,-.036,-.010):null;
+    if(phoneProp){phoneProp.rotation.y=Math.PI/2;phoneProp.visible=false;}
+    arms.push({shoulder,elbow,hand,side,phoneProp});
   }
   function skinBody(){
     ell(rig,p.pants,a?.165:.157,.146,.105,0,.904,0.010);
@@ -295,6 +302,10 @@ export function courier(kind, overrides={}, options={}){
         tab(torso,p.trim,.117,.053,.013,.018,.035,-.122);
       }else{
         peb(torso,p.trim,.028,.015,.007,-.073,.287,-.089);
+      }
+      if(p.bag){
+        ell(torso,p.bag,.048,.092,.068,.152,.025,.020);
+        linePart(torso,p.bag,-.094,.380,-.075,.142,.088,-.072,.010);
       }
       return;
     }
@@ -351,24 +362,31 @@ export function courier(kind, overrides={}, options={}){
   root.scale.set(options.width??1,options.height??1,options.width??1);
   const gait=walkCycle(options.seed??0);
   let idle=options.seed??0;
-  const model={g:root,pose(dt,moving,talking=false){
-    model.walk(dt,typeof moving==='number'?Math.max(0,Math.min(1,moving))*WALK_SPEED:moving?WALK_SPEED:0,talking);
-  },walk(dt,speed,talking=false){
+  const model={g:root,pose(dt,moving,gesture=false){
+    model.walk(dt,typeof moving==='number'?Math.max(0,Math.min(1,moving))*WALK_SPEED:moving?WALK_SPEED:0,gesture);
+  },walk(dt,speed,gesture=false){
     idle+=dt*4.5;
-    const frame=gait(dt,speed,root.scale.y), {swing,weight}=frame;
-    rig.position.y=frame.pelvis;
-    torso.rotation.z=-swing*.035+(civilian?0:(1-weight)*(.018+.010*Math.sin(idle*.51)));
-    torso.rotation.x=-(civilian?.037:.058)*weight;
-    torso.rotation.y=swing*.063;
-    head.rotation.y=-swing*.041+(talking?.05*Math.sin(idle*.61):0);
-    head.rotation.x=talking?.083*Math.sin(idle*.86):0;
+    const act=gesture===true?'talk':(gesture||'');
+    const frame=gait(dt,speed,root.scale.y), {swing,weight}=frame, still=1-weight;
+    rig.position.y=frame.pelvis+still*.004*Math.sin(idle*.45);
+    torso.rotation.z=-swing*.035+(civilian?still*.010*Math.sin(idle*.36):still*(.018+.010*Math.sin(idle*.51)));
+    torso.rotation.x=-(civilian?.037:.058)*weight+still*.012*Math.sin(idle*.44);
+    torso.rotation.y=swing*.063+(act==='talk'?.035*Math.sin(idle*.52):0);
+    head.rotation.y=-swing*.041+(act==='phone'?.12:act==='hail'?.06*Math.sin(idle*.6):act==='talk'?.055*Math.sin(idle*.61):still*.042*Math.sin(idle*.29));
+    head.rotation.x=act==='phone'?-.14:act==='hail'?.05:act==='talk'?.083*Math.sin(idle*.86):still*.022*Math.cos(idle*.44);
     for(let i=0;i<2;i++){
       const wave=swing*(i===0?1:-1), pose=frame.legs[i];
-      const {hip,knee,ankle}=legs[i],{shoulder,elbow,side}=arms[i];
+      const {hip,knee,ankle}=legs[i],{shoulder,elbow,hand,side,phoneProp}=arms[i];
       hip.rotation.x=pose.hip;knee.rotation.x=pose.knee;ankle.rotation.x=pose.ankle;
-      shoulder.rotation.x=-wave*(talking&&side>0?.10:.34)+.035+(civilian?0:side*.025*(1-weight))+(talking&&side>0?.12+.05*Math.sin(idle*.78):0);
-      shoulder.rotation.z=side*(civilian?.115:.135+.020*wave);
-      elbow.rotation.x=.20+Math.max(0,-wave)*(talking&&side>0?.08:.28)+(talking&&side>0?.52+.18*Math.sin(idle*.78):0);
+      const talkRight=act==='talk'&&side>0, talkLeft=act==='talk'&&side<0;
+      const hailArm=act==='hail'&&side>0, phoneArm=act==='phone'&&side>0;
+      const armReach=phoneArm?(.15-wave*.08):(hailArm?(.18-wave*.10):(talkRight?(.12-wave*.10):(-wave*.34)))+.035+(civilian?0:side*.025*still);
+      shoulder.rotation.x=armReach+(talkRight?.05*Math.sin(idle*.78):hailArm?.06*Math.sin(idle*1.1):0);
+      shoulder.rotation.z=side*(hailArm?.24:phoneArm?.07:civilian?.115:.135+.020*wave);
+      elbow.rotation.x=phoneArm?.74:hailArm?(.54+.20*Math.sin(idle*1.12)):talkRight?(.52+.16*Math.sin(idle*.78)+Math.max(0,-wave)*.08+.20):(talkLeft?(.34+.07*Math.cos(idle*.66)):(.20+Math.max(0,-wave)*.28));
+      hand.rotation.x=talkRight?.14*Math.sin(idle*.9):hailArm?.16*Math.sin(idle*1.12):phoneArm?.12:-wave*.08;
+      hand.rotation.z=hailArm?.18*Math.cos(idle*1.12):phoneArm?-.22:side*.04*still;
+      if(phoneProp)phoneProp.visible=phoneArm;
     }
   }};
   model.walk(0,0);

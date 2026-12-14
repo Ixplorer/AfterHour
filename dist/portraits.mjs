@@ -101,6 +101,40 @@ const NAME_MATCH = [
   ['halima', 'halima'],
 ];
 
+const MALE_NPCS = new Set(['tunde', 'musa', 'chidi', 'bello', 'seyi', 'benson', 'ifeanyi', 'yakubu', 'emeka', 'ladan', 'chika', 'femi', 'taiwo', 'sadiq', 'tobi', 'bala', 'chinedu', 'ibrahim', 'obinna', 'tosin']);
+const SITE_NPC = {
+  home: 'seyi', dispatch: 'musa', secretariat: 'yusuf', office: 'bello', market: 'bisi',
+  print: 'nneka', wholesale: 'fatima', fuel: 'ada', clinic: 'taiwo', studio: 'dara',
+  plaza: 'chika', emab: 'aisha', ap: 'zainab', wusepark: 'femi', mpape: 'seyi',
+  benson: 'benson', dakibiyu: 'hauwa', repair: 'ifeanyi', tailor: 'hauwa', cleanupdrop: 'femi',
+  lakeboard: 'zainab', lakegate: 'yakubu', lakeoffice: 'ada', lakestores: 'emeka',
+  'estate-desk': 'hannah', 'press-annex': 'kemi', 'records-room': 'ladan', 'hearing-house': 'ngozi',
+  'lugbe-hub': 'sadiq', 'lugbe-estate': 'tobi', 'lugbe-depot': 'bala', 'lugbe-park': 'nadia',
+};
+const hex = s => (s ? parseInt(s.slice(1), 16) : undefined);
+
+export function npcAppearance(siteOrWho = '') {
+  const key = SITE_NPC[siteOrWho] ?? resolvePortraitId(siteOrWho);
+  const spec = PALETTES[key];
+  const shape = spec?.bodyShape ?? (MALE_NPCS.has(key) ? 'tunde' : 'amina');
+  return {
+    id: key,
+    shape,
+    height: spec?.height ?? (shape === 'tunde' ? 1.02 : .97),
+    colors: {
+      skin: hex(spec?.skin) ?? 0x895136,
+      jacket: spec?.jacketHex ?? hex(spec?.shirt) ?? 0x476878,
+      trim: hex(spec?.ring) ?? 0xcac4b0,
+      pants: shape === 'tunde' ? 0x354252 : 0x383c4e,
+      ...(spec?.wrapHex || spec?.scarf ? {wrap: spec.wrapHex ?? hex(spec.scarf)} : {}),
+      ...(spec?.capHex || spec?.cap ? {cap: spec.capHex ?? hex(spec.cap)} : {}),
+      ...(spec?.glasses ? {glasses: true} : {}),
+      ...(spec?.beard ? {beard: true} : {}),
+      ...(['hannah', 'ladan', 'bello', 'musa', 'ngozi', 'tosin'].includes(key) ? {bag: 0x6b4b38} : {}),
+    },
+  };
+}
+
 export function resolvePortraitId(whoOrTitle = '') {
   const lower = String(whoOrTitle).toLowerCase();
   if (PALETTES[lower]) return lower;

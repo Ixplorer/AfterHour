@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {courier} from './dist/courier.mjs';
+import {npcAppearance} from './dist/portraits.mjs';
 import * as T from './dist/three.mjs';
 
 const meshes=(root)=>{const list=[];root.traverse(o=>{if(o.isMesh)list.push(o)});return list};
@@ -21,7 +22,14 @@ for(const [name,colors] of Object.entries(menuColors)){
   for(const m of detail)m.matrixWorld.elements.forEach(x=>assert(Number.isFinite(x)));
   assert(detail.some(m=>m.geometry.userData.courierFaces && m.geometry.attributes.uv));
 }
-console.log('Amina and Tunde retain animated rigs, matching wardrobe palettes, texture UVs, and lightweight civilian variants.');
+for(const site of ['office','print','lakegate','lugbe-hub','emab']){
+  const spec=npcAppearance(site), npc=courier(spec.shape,spec.colors,{civilian:true,height:spec.height});
+  for(const gesture of [false,'talk','hail','phone']){
+    npc.pose(.016,0,gesture);
+    assert(npc.g.getObjectByName('right-elbow').rotation.x>.15);
+  }
+}
+console.log('Amina, Tunde, named NPC personas, expressive gestures, and lightweight civilian variants passed.');
 
 // Exercise the CPU fallback without needing a GPU or browser.
 const {smoothHeroPass}=await import('./dist/heroRender.mjs');

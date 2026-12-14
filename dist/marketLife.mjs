@@ -19,9 +19,11 @@ export function buildMarketLife({places,scene,box,mesh,cube,ball,sign}){
     const crowds=id==='market'?[-23,7,13,21]:[-21,-8,7,16];
     function person(role,a,b,phase,dir){
       const i=people.length;
-      const m=courier((i+idx)%2?'amina':'tunde',{
+      const fem=(i+idx)%2===1;
+      const m=courier(fem?'amina':'tunde',{
         jacket:clothes[(i+idx*2)%clothes.length],pants:i%4===0?0x6d6559:0x3d4558,trim:i%3===0?0xc5a984:0x99a39b,
-        ...(role==='vendor'?{apron:0x9d6545}:i%6===0?{wrap:0xa1664a}:i%4===0?{cap:0x343c46}:{})
+        ...(role==='vendor'?{apron:0x9d6545}:fem&&i%3===0?{wrap:0xa1664a}:!fem&&i%3===0?{cap:0x343c46}:{}),
+        ...(i%5===1?{glasses:true}:{}),...(!fem&&i%4===1?{beard:true}:{})
       },{civilian:true,height:.91+((i*13+idx)%7)*.025,seed:i*1.65});
       m.g.visible=false;scene.add(m.g);
       let parcel=null;
@@ -66,7 +68,7 @@ export function buildMarketLife({places,scene,box,mesh,cube,ball,sign}){
         if(!a.m.g.visible)continue;
         const k=pavementBeat(a,t),vx=(a.dir?.x??a.b.x-a.a.x)*k.dir,vz=(a.dir?.z??a.b.z-a.a.z)*k.dir;
         a.m.g.position.set(k.x,.17,k.z);a.m.g.rotation.y=-Math.atan2(vx,-vz);
-        a.m.walk(dt,k.blend?(a.role==='loader'?1.15:1.45):0,k.talk);
+        a.m.walk(dt,k.blend?(a.role==='loader'?1.15:1.45):0,k.talk?(a.role==='chat'&&i%2===0?'phone':'talk'):false);
         if(a.parcel){
           a.parcel.visible=a.role!=='loader'||k.dir===1;
           a.parcel.position.y=.96+Math.sin(t*7+a.phase)*.024*k.blend;

@@ -32,7 +32,8 @@ for(const kind of ['amina','tunde'])for(const civilian of [false,true]){
   const leftHand=g.getObjectByName('left-hand'), rightHand=g.getObjectByName('right-hand');
   for(let i=0;i<200;i++){
     // Exercise both starts and stops at each cardinal/diagonal heading.
-    g.rotation.y=Math.floor(i/25)*Math.PI/4;walk(1/60,i%25<20?1.45:0,i%50>=40);g.updateMatrixWorld(true);
+    const gesture=i%50>=40?(i%3===0?'hail':i%3===1?'phone':'talk'):false;
+    g.rotation.y=Math.floor(i/25)*Math.PI/4;walk(1/60,i%25<20?1.45:0,gesture);g.updateMatrixWorld(true);
     assert(knee.rotation.x<0);
     assert(leftElbow.rotation.x>0&&rightElbow.rotation.x>0,'elbows flex forward, never backward');
     const fwd=new T.Vector3(0,0,-1).applyQuaternion(g.quaternion);
