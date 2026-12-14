@@ -22,11 +22,13 @@ const EMPIRE_TIERS=[
 export function empireTier(c){
   const done=(c.lakefront?.done?.length??0)+(c.asokoro?.done?.length??0)+(c.lugbe?.done?.length??0);
   const upg=c.upgrades??{};
-  const assetPts=Number(Boolean(upg.owncar))*4+Number(Boolean(upg.scanner||upg.suspension||upg.ecotune))*2+(c.stall?2+(c.stalls>1?3:0):0);
+  const props=Array.isArray(c.properties)?c.properties.length:0;
+  const assetPts=Number(Boolean(upg.owncar))*4+Number(Boolean(upg.scanner||upg.suspension||upg.ecotune))*2+(c.stall?2+(c.stalls>1?3:0):0)+props*4;
   const actPts=(c.lakefront?.ending?3:0)+(c.asokoro?.ending?4:0)+(c.lugbe?.ending?6:0);
   const hustlePts=Math.min(7,Math.floor(((c.gigs??0)+(c.survival?.total??0)+(c.survival?.ride?.completed??0))/2));
-  const cashPts=(c.cash??0)>=150000?3:(c.cash??0)>=65000?2:(c.cash??0)>=35000?1:0;
-  const repPts=Math.min(4,Math.floor(((c.street??0)+(c.connections??0))/5));
+  const totalLiquid=(c.cash??0)+(c.bank??0);
+  const cashPts=totalLiquid>=150000?3:totalLiquid>=65000?2:totalLiquid>=35000?1:0;
+  const repPts=Math.min(4,Math.floor(((c.street??0)+(c.connections??0)+Math.floor((c.rank??0)/3))/5));
   const score=done*1.5+actPts+assetPts+hustlePts+cashPts+repPts;
   let idx=0;
   for(let i=0;i<EMPIRE_TIERS.length;i++)if(score>=EMPIRE_TIERS[i].score)idx=i;

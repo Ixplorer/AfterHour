@@ -49,18 +49,52 @@ export function marketRead(s){
   const i=hash(s.seed+Math.imul(s.day,41))%units.length;
   return {item:units[i],fast:(hash(s.seed+18*s.day)%4)<2,quote:3500+(i*650)};
 }
+export const ABUJA_PROPERTIES=[
+  {id:'dakibiyu_flat',name:'Dakibiyu Self-Con Flat',area:'Dakibiyu',sites:['home','dakibiyu'],price:48000,dailyYield:1800,residential:true,perk:'Eliminates lodge rent forever + full rest recovery'},
+  {id:'wuse_shop',name:'Banex Lock-Up Suite',area:'Wuse II · Banex',sites:['plaza','office'],price:78000,dailyYield:4200,residential:false,perk:'Passive Banex electronics & rental lease dividend'},
+  {id:'maitama_villa',name:'Maitama Corner Plot Duplex',area:'Maitama',sites:['benson','estate-desk'],price:165000,dailyYield:9500,residential:true,connections:1,perk:'Flagship executive villa · +1 Connection + rent-free + ₦9,500/day'},
+];
+export const CAREER_TITLES={
+  civil:['Records Trainee','Administrative Officer','Senior Registry Analyst','Principal Director'],
+  corporate:['Operations Associate','Senior Project Coordinator','Unit Operations Lead','Abuja Executive'],
+};
+export const careerTitle=(office,rank=0)=>office?(CAREER_TITLES[office]?.[Math.min(3,Math.floor((rank||0)/3))]??null):null;
+export function ownsResidentialProperty(s){
+  const list=s?.properties??[];
+  return ABUJA_PROPERTIES.some(p=>p.residential&&list.includes(p.id));
+}
+export function dailyPassiveSummary(s){
+  const list=s?.properties??[];
+  const propYield=ABUJA_PROPERTIES.reduce((n,p)=>n+(list.includes(p.id)?p.dailyYield:0),0);
+  const stallYield=s?.stall?900*(s.stalls??1):0;
+  const bankInterest=Math.round((s?.bank??0)*.05);
+  const debtFee=Math.round((s?.debt??0)*.04);
+  return {propYield,stallYield,bankInterest,debtFee,net:propYield+stallYield+bankInterest-debtFee};
+}
+export function netWorth(s){
+  const list=s?.properties??[];
+  const propVal=ABUJA_PROPERTIES.reduce((n,p)=>n+(list.includes(p.id)?p.price:0),0);
+  const stallVal=s?.stall?(22000+Math.max(0,(s.stalls??1)-1)*45000):0;
+  const carVal=s?.upgrades?.owncar?65000:0;
+  return Math.max(0,(s?.cash??0)+(s?.bank??0)+propVal+stallVal+carVal-(s?.debt??0));
+}
+export function maxCreditLimit(s){
+  const tier=empireTier(s).tier;
+  return tier>=4?60000:tier>=2?35000:25000;
+}
 export function newCareer(profile={},character='amina'){
   const flags=Array.isArray(profile.flags)?profile.flags:[];
-  return {version:1,day:1,minute:9*60,cash:Number.isFinite(profile.cash)?max(8000,profile.cash):28500,energy:90,fuel:92,debt:0,lastMeal:0,streetFoodDay:0,loadingDay:0,rentDue:3,
+  return {version:1,day:1,minute:9*60,cash:Number.isFinite(profile.cash)?max(8000,profile.cash):28500,bank:0,energy:90,fuel:92,debt:0,lastMeal:0,streetFoodDay:0,loadingDay:0,rentDue:3,
     street:Number.isFinite(profile.street)?profile.street:2,connections:Number.isFinite(profile.connections)?profile.connections:1,
     character:character==='tunde'?'tunde':'amina',serviceLead:({civil:'secretariat',executive:'office',business:'market',logistics:'dispatch',politician:'office'})[profile.destiny]??null,seed:Math.floor(Math.random()*99999)+1,cv:false,prep:character==='tunde'?'':'tech',
     applications:{},office:null,rank:0,shiftDay:0,gig:null,gigs:0,late:0,trade:0,order:null,stall:false,sales:0,stalls:1,
-    lastSale:0,marketDay:0,permit:false,upgrades:{suspension:false,ecotune:false,scanner:false,owncar:false},survival:newSurvival(),lakefront:reviveLake(),asokoro:reviveAsokoro(),lugbe:reviveLugbe(),notes:[...(flags.includes('WUSE_TECH_LEAD')?['Mr. Bello still remembers your name.']:[]),character==='tunde'?'Tunde has dispatch experience. Cargo takes less damage in his hands.':'Amina’s campus IT desk experience counts as a practised tech example.'],history:[]};
+    lastSale:0,marketDay:0,permit:false,properties:[],upgrades:{suspension:false,ecotune:false,scanner:false,owncar:false},survival:newSurvival(),lakefront:reviveLake(),asokoro:reviveAsokoro(),lugbe:reviveLugbe(),notes:[...(flags.includes('WUSE_TECH_LEAD')?['Mr. Bello still remembers your name.']:[]),character==='tunde'?'Tunde has dispatch experience. Cargo takes less damage in his hands.':'Amina’s campus IT desk experience counts as a practised tech example.'],history:[]};
 }
 export function restoredCareer(raw){
   if(!raw||raw.version!==1||!Number.isFinite(raw.cash)||!Number.isFinite(raw.day))return null;
   const base=newCareer({},raw.character);
-  return {...base,...raw,upgrades:{...base.upgrades,...raw.upgrades},survival:reviveSurvival(raw.survival),lakefront:reviveLake(raw.lakefront),asokoro:reviveAsokoro(raw.asokoro),lugbe:reviveLugbe(raw.lugbe)};
+  const props=Array.isArray(raw.properties)?raw.properties.filter(id=>ABUJA_PROPERTIES.some(p=>p.id===id)):[];
+  return {...base,...raw,bank:Number.isFinite(raw.bank)?Math.max(0,raw.bank):0,properties:[...new Set(props)],upgrades:{...base.upgrades,...raw.upgrades},survival:reviveSurvival(raw.survival),lakefront:reviveLake(raw.lakefront),asokoro:reviveAsokoro(raw.asokoro),lugbe:reviveLugbe(raw.lugbe)};
 }
 function log(s,text){s.history.unshift('Day '+s.day+' · '+text);s.history.splice(13);}
 function spend(s,n){if(s.cash<n)return false;s.cash-=n;return true;}
@@ -188,6 +222,8 @@ export function districtDesk(s,id){
     return ready(['Ifeanyi · Repairs & Garage',intro],allRepairOpts);
   }
   if(['tailor','cleanupdrop'].includes(id)&&!options.some(o=>o.id.startsWith('startjob:')))return ready([p.name,'No new counter work right now. Try another stop or return tomorrow.'],[]);
+  const prop=ABUJA_PROPERTIES.find(x=>x.sites.includes(id)&&!(s.properties??[]).includes(x.id));
+  if(prop)options.push(entry('buyprop:'+prop.id,'Acquire '+prop.name+' · '+ngn(prop.price),prop.perk+' · +'+ngn(prop.dailyYield)+'/day'));
   return {...desk,options};
 }
 
@@ -197,6 +233,10 @@ export function preflightAction(s,site,action){
   if(action==='print_cv'&&s.cash<800)return goal('cash','You need ₦800. An Area 10 delivery can cover it.','dispatch');
   if((action==='work:civil'||action==='work:corporate')&&s.energy<28)return goal('tired','You need to rest before signing in.','home');
   if((action==='trade:steady'||action==='trade:high')&&s.energy<25)return goal('tired','You’re too tired to run the stall. Rest at the lodge.','home');
+  if(action.startsWith('buyprop:')){
+    const prop=ABUJA_PROPERTIES.find(x=>x.id===action.slice(8));
+    if(prop&&s.cash<prop.price)return goal('cash','You need '+ngn(prop.price)+' cash on hand for '+prop.name+'.');
+  }
   if(action==='fix_car'){
     const life=s.survival,hp=Math.ceil(life.carMode==='seyi'?life.ride.health:life.vehicleHealth);
     if(hp>=100)return goal('blocked','Your car is already in top shape.');
@@ -243,11 +283,21 @@ export function careerAction(s,site,action,cityTime=0){
   }
   if(action==='sleep'){
     if(s.survival.job||s.survival.ride.trip)return goal('blocked','Finish or cancel your active work before resting.');
-    s.day++;s.minute=9*60;s.energy=s.lastMeal===s.day-1?98:76;
-    let rent='';
-    if(s.day>=s.rentDue){s.rentDue=s.day+3;const paid=Math.min(s.cash,3600);s.cash-=paid;s.debt+=3600-paid;rent=paid===3600?' Rent paid: ₦3,600.':' Unpaid rent added to your balance.';log(s,'Lodge rent: '+ngn(paid)+' paid.');}
+    s.day++;s.minute=9*60;s.energy=ownsResidentialProperty(s)?100:(s.lastMeal===s.day-1?98:76);
+    const notes=[];
+    if(ownsResidentialProperty(s)){
+      s.rentDue=s.day+3;notes.push('Rent-free at your own Abuja residence.');
+    }else if(s.day>=s.rentDue){
+      s.rentDue=s.day+3;const paid=Math.min(s.cash,3600);s.cash-=paid;s.debt+=3600-paid;
+      notes.push(paid===3600?'Lodge rent paid: ₦3,600.':'Unpaid rent added to debt.');log(s,'Lodge rent: '+ngn(paid)+' paid.');
+    }
+    const passive=dailyPassiveSummary(s);
+    if(passive.bankInterest>0){s.bank+=passive.bankInterest;notes.push('Vault interest: +'+ngn(passive.bankInterest)+'.');}
+    const yieldTotal=passive.propYield+passive.stallYield;
+    if(yieldTotal>0){const repaid=income(s,yieldTotal);notes.push('Assets & lease yield: +'+ngn(yieldTotal-repaid)+(repaid?' ('+ngn(repaid)+' to debt).':'.'));log(s,'Morning yield credited: '+ngn(yieldTotal)+'.');}
+    if(passive.debtFee>0){s.debt+=passive.debtFee;notes.push('Credit interest added: '+ngn(passive.debtFee)+'.');}
     if(s.gig){s.late++;s.gig=null;log(s,'An unfinished gig was cancelled overnight.');}
-    return goal('sleep','New day. Interviews and job boards have updated.'+rent);
+    return goal('sleep','New day. '+(notes.length?notes.join(' '):'Interviews and job boards have updated.'));
   }
   if(action==='meal'){
     if(!spend(s,1200))return goal('cash','You need ₦1,200 for a meal.','dispatch');
@@ -283,8 +333,13 @@ export function careerAction(s,site,action,cityTime=0){
   if(action.startsWith('work:')){
     if(s.energy<28)return goal('tired','You need to rest before signing in.','home');
     s.shiftDay=s.day;s.energy-=27;s.rank++;
-    const pay=(s.office==='civil'?8700:10500)+Math.floor(s.rank/3)*1250;income(s,pay);
-    log(s,'Earned '+ngn(pay)+' from a '+s.office+' shift.');return goal('shift','Shift complete. '+ngn(pay)+' earned'+(s.rank%3===0?' and a pay rise.':'.'));
+    const promo=s.rank>0&&s.rank%3===0;
+    if(promo)s.connections++;
+    const base=(s.office==='civil'?8700:10500)+Math.floor(s.rank/3)*1250;
+    const pay=s.properties?.includes('wuse_shop')&&s.office==='corporate'?base+1200:base;
+    income(s,pay);
+    const title=careerTitle(s.office,s.rank);
+    log(s,'Earned '+ngn(pay)+' from a '+s.office+' shift.');return goal('shift','Shift complete. '+ngn(pay)+' earned'+(promo?' · Promoted to '+title+' (+1 Connection)!':'.'));
   }
   if(action.startsWith('gig:')){
     const id=Number(action.slice(4)),g=guildOffers(s).find(x=>x.id===id);
@@ -363,6 +418,52 @@ export function careerAction(s,site,action,cityTime=0){
   if(action==='expand'){
     if(!spend(s,45000))return goal('cash','Save ₦45,000 before expanding.');
     s.stalls++;log(s,'Expanded to '+s.stalls+' Wuse stalls.');return goal('expanded','You now operate '+s.stalls+' stalls.');
+  }
+  if(action.startsWith('buyprop:')){
+    return financeAction(s,action);
+  }
+  return goal('wait','No change.');
+}
+export function financeAction(s,action){
+  if(!s)return goal('blocked','No career loaded.');
+  s.bank=Number.isFinite(s.bank)?Math.max(0,s.bank):0;
+  s.properties=Array.isArray(s.properties)?s.properties:[];
+  if(action.startsWith('bank_dep:')){
+    const amt=Math.min(s.cash,Math.max(0,Number(action.slice(9))||0));
+    if(amt<=0)return goal('cash','No cash available to deposit.');
+    s.cash-=amt;s.bank+=amt;log(s,'Deposited '+ngn(amt)+' to Abuja Savings Vault.');
+    return goal('bank','Deposited '+ngn(amt)+' · Vault earns 5% daily.');
+  }
+  if(action.startsWith('bank_wd:')){
+    const req=Number(action.slice(8))||0,amt=req<0?s.bank:Math.min(s.bank,Math.max(0,req));
+    if(amt<=0)return goal('cash','Savings vault is empty.');
+    s.bank-=amt;s.cash+=amt;log(s,'Withdrew '+ngn(amt)+' from Abuja Savings Vault.');
+    return goal('bank','Withdrew '+ngn(amt)+' to wallet.');
+  }
+  if(action.startsWith('loan_take:')){
+    const amt=Math.max(0,Number(action.slice(10))||0),cap=maxCreditLimit(s);
+    if(!amt||s.debt+amt>cap)return goal('blocked','Credit limit is '+ngn(cap)+'. Repay debt first.');
+    s.cash+=amt;s.debt+=amt;log(s,'Drew '+ngn(amt)+' working-capital credit.');
+    return goal('loan',ngn(amt)+' credited. 25% of payouts auto-repay until settled.');
+  }
+  if(action==='loan_repay'){
+    if(s.debt<=0)return goal('blocked','No active debt.');
+    const fromCash=Math.min(s.cash,s.debt);s.cash-=fromCash;s.debt-=fromCash;
+    const fromBank=Math.min(s.bank,s.debt);s.bank-=fromBank;s.debt-=fromBank;
+    const paid=fromCash+fromBank;
+    if(paid<=0)return goal('cash','No funds available to repay credit.');
+    log(s,'Repaid '+ngn(paid)+' debt.');
+    return goal('repaid','Paid '+ngn(paid)+(s.debt===0?' — Debt cleared!':' · Remaining debt '+ngn(s.debt)+'.'));
+  }
+  if(action.startsWith('buyprop:')){
+    const id=action.slice(8),prop=ABUJA_PROPERTIES.find(p=>p.id===id);
+    if(!prop)return goal('blocked','Property unavailable.');
+    if(s.properties.includes(id))return goal('blocked','You already hold title to '+prop.name+'.');
+    if(!spend(s,prop.price))return goal('cash','Need '+ngn(prop.price)+' cash in wallet for '+prop.name+'.');
+    s.properties.push(id);
+    if(prop.connections)s.connections+=prop.connections;
+    log(s,'Purchased title to '+prop.name+' for '+ngn(prop.price)+'.');
+    return goal('property','Deed signed: '+prop.name+'! Earns '+ngn(prop.dailyYield)+'/day.',prop.sites[0]);
   }
   return goal('wait','No change.');
 }

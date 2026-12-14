@@ -23,7 +23,7 @@ import {CanvasRenderer} from './canvas.mjs';
 import {CAMERA_MODES,CAMERA_LABELS,lens,cityDriveRig,walkingRig} from './view.mjs';
 import {screenLean,tiltAxis,stickVector,controlsFor} from './input.mjs';
 import {districts,places,streets,districtBounds,center,doorFor,roadway,atStop,routeBetween,driveStep} from './cityMap.mjs';
-import {newCareer,restoredCareer,ngn,saveKey,districtDesk,careerAction,preflightAction,standing,siteActivity,availableTaskSites} from './career.mjs';
+import {newCareer,restoredCareer,ngn,saveKey,districtDesk,careerAction,financeAction,preflightAction,standing,siteActivity,availableTaskSites,ABUJA_PROPERTIES,netWorth,dailyPassiveSummary,maxCreditLimit,careerTitle,ownsResidentialProperty} from './career.mjs';
 import {wuseTourStart,wuseMapReference,wuseSignals} from './wuseMap.mjs';
 import {buildCity} from './cityWorld.mjs';
 
@@ -460,24 +460,77 @@ function lakeMeeting(id){
   if(lakeAllowed)list.append(button('Check phone',showPhone));
   list.append(button('Go back outside',closeSheet));body.append(list);
 }
+function showPortfolio(feedback=''){
+  const p=dailyPassiveSummary(career),cap=maxCreditLimit(career),jobRole=careerTitle(career.office,career.rank);
+  const body=sheet('portfolio','Bank & Assets','ABUJA FINANCE & REAL ESTATE',feedback||(jobRole?'Career track: '+jobRole+' (Shift #'+(career.rank||0)+') · Savings earn 5%/day cleanly overnight.':'Build savings at 5%/day, draw working capital, or acquire rent-free Abuja property.'));
+  if(!body)return;
+  const grid=element('div',null,'offer-grid');
+  const cell=(lbl,val)=>{const d=element('div');d.append(element('small',lbl),element('strong',val));return d;};
+  grid.append(
+    cell('WALLET / VAULT',ngn(career.cash)+' / '+ngn(career.bank??0)),
+    cell('NET WORTH',ngn(netWorth(career))),
+    cell('DEBT / CREDIT CAP',ngn(career.debt)+' / '+ngn(cap)),
+    cell('DAILY YIELD (NET)',(p.net>=0?'+':'')+ngn(p.net)+'/day')
+  );
+  body.append(grid);
+  const runFin=(act)=>{
+    const res=financeAction(career,act);
+    if(res.id==='property'){sfx.playSfx('pay');if(res.target)mark(res.target);}
+    else if(res.id==='bank'||res.id==='loan'||res.id==='repaid')sfx.playSfx('pickup');
+    else sfx.playSfx('fail');
+    parkSave();
+    showPortfolio(res.text);
+  };
+  body.append(element('p','Abuja MFB Savings Vault & Working Credit'));
+  const finBtns=element('div',null,'actions cols');
+  finBtns.append(
+    button('Deposit ₦5,000',()=>runFin('bank_dep:5000')),
+    button('Deposit ₦20,000',()=>runFin('bank_dep:20000')),
+    button('Withdraw ₦5,000',()=>runFin('bank_wd:5000')),
+    button('Withdraw All Vault',()=>runFin('bank_wd:-1')),
+    button('Borrow ₦10,000 Credit',()=>runFin('loan_take:10000')),
+    button(career.debt>0?'Repay Debt · '+ngn(career.debt):'Borrow ₦25,000 Credit',()=>runFin(career.debt>0?'loan_repay':'loan_take:25000'))
+  );
+  body.append(finBtns,element('p','Abuja Property Deeds'));
+  const propList=element('div',null,'actions');
+  for(const prop of ABUJA_PROPERTIES){
+    const owned=(career.properties??[]).includes(prop.id);
+    if(owned){
+      const b=button('✓ Owned · '+prop.name,()=>notify(prop.name+' generates '+ngn(prop.dailyYield)+'/day.'),'primary');
+      b.append(element('small',prop.area+' · +'+ngn(prop.dailyYield)+'/day'));
+      propList.append(b);
+    }else{
+      const b=button('Acquire '+prop.name+' · '+ngn(prop.price),()=>runFin('buyprop:'+prop.id));
+      b.append(element('small',prop.perk+' · +'+ngn(prop.dailyYield)+'/day'));
+      propList.append(b);
+    }
+  }
+  propList.append(button('Back to Journal',showJournal));
+  body.append(propList);
+}
 function showJournal(){
-  const arc=storyArcSummary(career),emp=empireTier(career);
+  const arc=storyArcSummary(career),emp=empireTier(career),jobRole=careerTitle(career.office,career.rank);
   const body=sheet('journal',standing(career),firstWeek?'PROLOGUE · YOUR FIRST WEEK':arc.actLabel,emp.summary);
   if(!body)return;
   if(lakeAllowed&&!firstWeek){
     const banner=element('p',arc.title+' — '+arc.stakes+(emp.nextTitle?' Next rank: '+emp.nextTitle+'.':' Peak rank reached.'));
     body.append(banner);
-    if(arc.target&&places[arc.target]){
-      const acts=element('div',null,'actions');
-      acts.append(button('Pin Story Lead: '+places[arc.target].name,()=>{mark(arc.target);closeSheet();notify('Story route pinned: '+places[arc.target].name);},'primary'));
-      body.append(acts);
-    }
+    const acts=element('div',null,'actions cols');
+    if(arc.target&&places[arc.target])acts.append(button('Pin Story Lead: '+places[arc.target].short,()=>{mark(arc.target);closeSheet();notify('Story route pinned: '+places[arc.target].name);},'primary'));
+    acts.append(button('Bank & Property Portfolio',()=>showPortfolio()));
+    body.append(acts);
+  }else if(!freePlay){
+    const acts=element('div',null,'actions');
+    acts.append(button('Bank & Property Portfolio',()=>showPortfolio()));
+    body.append(acts);
   }
   const list=element('ul',null,'journal');
   if(career.survival.discovered.length<10)body.append(element('p','Park and step out at plazas, repair bays, clinics, and gates across Abuja—new backchannel work unlocks where you show your face.'));
   for(const entry of [
-    ngn(career.cash)+' cash · Day '+career.day+' · '+career.energy+'% energy · '+Math.round(career.fuel)+'% fuel',
-    'Rent due on day '+career.rentDue+(career.debt?' · Outstanding '+ngn(career.debt):''),
+    ngn(career.cash)+' cash · '+ngn(career.bank??0)+' vault · '+ngn(netWorth(career))+' net worth · Day '+career.day+' · '+career.energy+'% energy',
+    (ownsResidentialProperty(career)?'Housing: Rent-free title owned':'Rent due on day '+career.rentDue)+(career.debt?' · Credit debt '+ngn(career.debt):''),
+    ...(jobRole?['Career post: '+jobRole+' ('+career.rank+' shifts)']:[]),
+    ...((career.properties?.length??0)?['Owned deeds: '+career.properties.map(id=>ABUJA_PROPERTIES.find(p=>p.id===id)?.name??id).join(', ')]:[]),
     'Street smarts '+career.street+' · Connections '+career.connections,
     'Vehicle: '+({pool:'Shared runabout',seyi:'Seyi’s car',taxi:'Abuja taxi',owned:'Personal sedan',prado:'Uncle Benson’s Prado',bike:'Okada'})[career.survival.carMode]+' · Upgrades: '+(Object.entries(career.upgrades??{}).filter(([,v])=>v).map(([k])=>({suspension:'Suspension',ecotune:'Eco-Tune',scanner:'Route Booster',owncar:'Own Sedan'})[k]).join(', ')||'None yet'),
     (career.cv?'CV ready':'CV not printed')+(career.prep?' · Practised '+career.prep:''),
@@ -592,6 +645,7 @@ function showPause(){
   list.append(button(hideTouch?'Touch controls: Hidden (Show)':'Touch controls: Shown (Hide)',()=>{toggleTouchUi();showPause();}));
   if(capable)list.append(button(allowTilt?'Tilt steering: On (Turn off)':'Tilt steering: Off (Turn on)',async()=>{await toggleTilt();showPause();}));
   list.append(button('Open Journal',showJournal));
+  if(!freePlay)list.append(button('Bank & Property Portfolio',()=>showPortfolio()));
   if(!firstWeek||career.survival.housed)list.append(button('Return to road',()=>{const hadTask=Boolean(courtyardTask);courtyardTask=null;actor.x=actor.parkX;actor.z=actor.parkZ;actor.yaw=actor.parkYaw;actor.vel=0;mode='drive';walkSite=null;closeSheet();viewReady=false;notify(hadTask?'Returned to car · Courtyard task cancelled.':'Returned to the last parked position.');}));
   if(taxi)list.append(button('Restart taxi shift',()=>{try{saveStore.removeItem(cityKey);}catch{}window.removeEventListener('pagehide',parkSave);skipCitySave=true;location.reload();}));
   if(career.survival.job)list.append(button('Cancel current building job',()=>handleSurvival(jobAction(career,null,'dropjob',elapsed))));
@@ -638,11 +692,11 @@ function finishDeskAction(id,actionId){
   }
   if(result.id==='jobstep'&&result.target===id){sfx.playSfx('ui');meeting(id,result.text);return;}
   if(result.id==='jobstart'&&result.target===id){sfx.playSfx('pickup');meeting(id,result.text);return;}
-  if(['jobwin','delivered','sale','trade','shift','loading_shift'].includes(result.id))sfx.playSfx('pay');
+  if(['jobwin','delivered','sale','trade','shift','loading_shift','property'].includes(result.id))sfx.playSfx('pay');
   else if(['housed','accepted','loaded','hired','stock','jobstart','jobstep','repaired','upgraded','owned','clinic_checkup'].includes(result.id))sfx.playSfx('pickup');
   else if(['jobfail','rideno'].includes(result.id))sfx.playSfx('fail');
   else sfx.playSfx('ui');
-  if(['rideenable','housed','rideno','jobstart','jobstep','jobwin','jobfail','apply','accepted','loaded','delivered','stock','hired','shift','sleep','prep','marker','repaired','upgraded','owned','clinic_checkup'].includes(result.id)){closeSheet();notify(result.text,5);}
+  if(['rideenable','housed','rideno','jobstart','jobstep','jobwin','jobfail','apply','accepted','loaded','delivered','stock','hired','shift','sleep','prep','marker','repaired','upgraded','owned','clinic_checkup','property'].includes(result.id)){closeSheet();notify(result.text,5);}
   else meeting(id,result.text);
 }
 function meeting(id,feedback=''){

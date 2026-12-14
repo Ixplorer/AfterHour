@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {districts,places,streets,roadLength,routeBetween,roadway,doorFor,driveStep} from './dist/cityMap.mjs';
-import {newCareer,careerAction,districtDesk,guildOffers,offerAt,contractVariants,restoredCareer} from './dist/career.mjs';
+import {newCareer,careerAction,financeAction,districtDesk,guildOffers,offerAt,contractVariants,restoredCareer,ABUJA_PROPERTIES,netWorth,careerTitle} from './dist/career.mjs';
 import {signalPhase,wuseSignals,wuseTourStart,wuseTours,advanceWuseCar} from './dist/wuseMap.mjs';
 import {CAMERA_MODES,cityDriveRig} from './dist/view.mjs';
 assert(streets.length>=34&&roadLength>8000);
@@ -30,7 +30,25 @@ for(let i=0;i<2;i++){assert.equal(act('market','stock'),'stock');assert.equal(ac
 assert.equal(act('market','rent'),'shop');assert.equal(act('market','trade:steady'),'sale');assert.equal(act('market','trade:steady'),'blocked');
 a.energy=21;const before=a.cash;assert.equal(act('home','meal'),'meal');assert.equal(a.cash,before-1200);assert.equal(a.energy,53);
 a.fuel=10;assert.equal(act('fuel','fuel'),'fuel');assert.equal(a.fuel,52);assert.deepEqual(restoredCareer(JSON.parse(JSON.stringify(a))),a);
-console.log('Office interview and promotion path, dispatch pay, Wuse stall, rent, meals, fuel, saves, and '+variants.size+' generated contracts passed');
+
+// Phase 8: Abuja banking vault, credit line, real estate deeds, rent waiver & promotions.
+const fin=newCareer({},'tunde');fin.cash=90000;
+assert.equal(financeAction(fin,'bank_dep:20000').id,'bank');assert.equal(fin.bank,20000);assert.equal(fin.cash,70000);
+assert.equal(financeAction(fin,'loan_take:10000').id,'loan');assert.equal(fin.debt,10000);assert.equal(fin.cash,80000);
+assert.equal(careerAction(fin,'dakibiyu','buyprop:dakibiyu_flat').id,'property');
+assert(fin.properties.includes('dakibiyu_flat'));assert.equal(fin.cash,32000);
+const beforeSleep=fin.cash;
+assert.equal(careerAction(fin,'home','sleep').id,'sleep');
+assert.equal(fin.bank,21000,'5% overnight vault interest');
+assert(fin.cash>beforeSleep&&fin.debt<10000,'passive yield accrued & auto-serviced debt');
+assert.equal(financeAction(fin,'loan_repay').id,'repaid');assert.equal(fin.debt,0);
+assert(netWorth(fin)>fin.cash+fin.bank+40000);
+fin.office='corporate';const conns=fin.connections;
+for(let r=0;r<3;r++){fin.energy=90;careerAction(fin,'office','work:corporate');fin.day++;}
+assert.equal(careerTitle(fin.office,fin.rank),'Senior Project Coordinator');
+assert.equal(fin.connections,conns+1,'3-shift promotion awards +1 connection');
+
+console.log('Office interview and promotion path, Abuja banking, property deeds, dispatch pay, Wuse stall, rent, meals, fuel, saves, and '+variants.size+' generated contracts passed');
 const spin={up:false,down:false,turn:0,space:false},dt=.016;
 function followRoads(from,to){
   const car={x:from.x,z:from.z,vel:0,yaw:0};
