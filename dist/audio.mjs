@@ -198,6 +198,16 @@ export function createAudioEngine() {
         noiseBurst(0.09, 0.08, 220, 'lowpass');
         tone(175, 0.09, 0.07, 'sine', 95);
         break;
+      case 'doorOpen':
+        noiseBurst(0.045, 0.06, 980, 'bandpass');
+        tone(640, 0.055, 0.045, 'triangle', 420);
+        tone(220, 0.09, 0.04, 'sine', 145, 0.035);
+        break;
+      case 'doorClose':
+        noiseBurst(0.11, 0.13, 210, 'lowpass');
+        tone(118, 0.12, 0.11, 'triangle', 54);
+        tone(480, 0.04, 0.035, 'sine', 310, 0.02);
+        break;
       case 'pickup':
         tone(440, 0.11, 0.08, 'triangle', 460, 0);
         tone(554, 0.13, 0.08, 'triangle', 580, 0.07);

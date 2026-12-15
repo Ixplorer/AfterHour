@@ -592,7 +592,7 @@ export function buildCity(scene,gl){
       for(const m of facadeMats)if(m.emissiveMap)m.emissiveIntensity=glowLevel;
     },
     update(dt,t,actor,mode,stop,target,controls,guide={}){
-      const {zone,pickup,passengerName='Nafisa',board=0,path,crash,headlights=false,taskSites,courtyard,camMode='chase',carHealth=100,minute=720,night=false,honked=false,walkSite=null,taxiHail=false,lodScale=1,onTrafficAlert=null}=guide;
+      const {zone,pickup,passengerName='Nafisa',board=0,path,crash,headlights=false,taskSites,courtyard,camMode='chase',carHealth=100,minute=720,night=false,honked=false,walkSite=null,taxiHail=false,lodScale=1,onTrafficAlert=null,transition=null}=guide;
       const {x,z,yaw}=actor;simTick++;
       const cullFar=Math.max(.45,lodScale);
       for(const s of signalLamps){
@@ -642,16 +642,17 @@ export function buildCity(scene,gl){
       }
       const w=walkers[actor.character]??walkers.amina;
       const vehicle=specialCars[actor.vehicle]??drive;
+      const hasTrans=Boolean(transition);
       for(const g of [drive,...Object.values(specialCars)])g.visible=g===vehicle;
-      vehicle.position.set(mode==='drive'?x:actor.parkX,mode==='drive'?(actor.bounce??0):0,mode==='drive'?z:actor.parkZ);
+      vehicle.position.set(mode==='drive'?x:actor.parkX,mode==='drive'||hasTrans?(actor.bounce??0):0,mode==='drive'?z:actor.parkZ);
       if(crash)vehicle.visible=false;
       vehicle.rotation.order='YXZ';
-      vehicle.rotation.y=-(mode==='drive'?yaw:actor.parkYaw);
-      vehicle.rotation.x=mode==='drive'?(actor.pitch??0):0;
-      vehicle.rotation.z=mode==='drive'?(actor.roll??0):0;
+      vehicle.rotation.y=-(mode==='drive'&&!hasTrans?yaw:actor.parkYaw);
+      vehicle.rotation.x=mode==='drive'||hasTrans?(actor.pitch??0):0;
+      vehicle.rotation.z=mode==='drive'||hasTrans?(actor.roll??0):0;
       vehicle.userData.setDamage?.(carHealth/100);
-      vehicle.userData.setCabinVisible?.(camMode!=='cockpit'&&camMode!=='bonnet',camMode==='cockpit');
-      vehicle.userData.setDoorOpen?.(mode==='drive'&&pickup?board:0);
+      vehicle.userData.setCabinVisible?.(hasTrans||(camMode!=='cockpit'&&camMode!=='bonnet'),!hasTrans&&camMode==='cockpit');
+      vehicle.userData.setDoorOpen?.(hasTrans?Math.max(mode==='drive'&&pickup?board:0,transition.paxDoor??0):(mode==='drive'&&pickup?board:0),hasTrans?(transition.driverDoor??0):0);
       if(mode==='drive'){const braking=controls.down||controls.space;
         if(actor.vehicle==='prado'||actor.vehicle==='bike')vehicle.userData.animate?.(dt,actor.vel,braking);
         else vehicle.userData.animate?.(dt,actor.vel,controls.turn,braking);
@@ -680,8 +681,9 @@ export function buildCity(scene,gl){
           if(board>.05)activePax.walk(dt,2.2);else activePax.pose(dt,0,'hail');
         }
       }
-      for(const [k,m] of Object.entries(walkers))m.g.visible=mode==='walk'&&m===w;
-      if(mode==='walk'){w.g.position.set(x,.11,z);w.g.rotation.y=softenHeading(w.g.rotation.y,-yaw,dt);w.walk(dt,actor.walkSpeed??0);}
+      for(const [k,m] of Object.entries(walkers))m.g.visible=(mode==='walk'||hasTrans)&&m===w;
+      if(hasTrans){w.g.position.set(transition.x,transition.y,transition.z);w.g.rotation.y=-transition.yaw;w.walk(dt,transition.speed,transition.gesture);}
+      else if(mode==='walk'){w.g.position.set(x,.11,z);w.g.rotation.y=softenHeading(w.g.rotation.y,-yaw,dt);w.walk(dt,actor.walkSpeed??0);}
       for(const [k,m] of Object.entries(npcs)){
         const dist=Math.hypot(m.g.position.x-x,m.g.position.z-z);m.g.visible=dist<124;
         if(dist<23){

@@ -166,14 +166,31 @@ export function trafficVehicle(kind,color,shadow){
       make(1.63,.19,.115,0,1.01,2.23,color);
       for(const x of [-.37,.37])make(.51,.36,.55,x,1.11,1.24,x>0?0xb99b6e:0x8f735b);
     }
+    let suvDriverDoor=null, suvPaxDoor=null;
     if(suv){
       make(1.12,.07,1.02,0,1.12,-1.58,color);
       make(.36,.24,.15,0,.86,length*.5+.07,color,wheel).rotation.x=Math.PI/2;
       make(.22,.22,.16,0,.86,length*.5+.08,darkTrim,wheel).rotation.x=Math.PI/2;
       for(const side of [-1,1]){make(.067,.11,2.67,side*.72,2.05,.35,0xa3adb1);make(.13,.09,2.8,side*1.03,.38,.15,darkTrim);}
+      suvDriverDoor=new T.Group();suvDriverDoor.position.set(-1.06,.86,-.82);g.add(suvDriverDoor);
+      make(.035,.52,.94,0,.06,.47,color,box,false,suvDriverDoor);
+      make(.024,.028,.17,-.02,.24,.72,chrome,box,false,suvDriverDoor);
+      make(.024,.38,.74,.05,.52,.50,blue,box,false,suvDriverDoor);
+      suvDriverDoor.visible=false;
+      suvPaxDoor=new T.Group();suvPaxDoor.position.set(1.06,.86,.08);g.add(suvPaxDoor);
+      make(.035,.52,.88,0,.06,.44,color,box,false,suvPaxDoor);
+      make(.024,.38,.70,-.05,.52,.44,blue,box,false,suvPaxDoor);
+      suvPaxDoor.visible=false;
     }
     if(van)for(const f of [-1,1])make(.043,.20,1.82,f*1.00,1.70,.81,0x879d9d);
     for(const zPos of [-length*.31,length*.31])tyres([-w*.46,w*.46],zPos,.365,.365);
+    if(suv){
+      g.userData.setDoorOpen=(open=0,driverOpen=0)=>{
+        const k=Math.max(0,Math.min(1,open)),kd=Math.max(0,Math.min(1,driverOpen));
+        suvPaxDoor.visible=k>.03;suvPaxDoor.rotation.y=k*.62;
+        suvDriverDoor.visible=kd>.03;suvDriverDoor.rotation.y=-kd*.78;
+      };
+    }
   }
   g.userData.animate=(dt,speed=0,braking=false,night=false,blinkDir=null,alert=0)=>{
     blinkPhase=(blinkPhase+dt*5.2)%1;

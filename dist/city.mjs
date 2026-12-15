@@ -25,6 +25,7 @@ import {screenLean,tiltAxis,stickVector,controlsFor} from './input.mjs';
 import {districts,places,streets,districtBounds,center,doorFor,roadway,atStop,nearJunction,routeBetween,driveStep} from './cityMap.mjs';
 import {newCareer,restoredCareer,ngn,saveKey,districtDesk,careerAction,financeAction,preflightAction,streetSpotAction,standing,siteActivity,availableTaskSites,ABUJA_PROPERTIES,netWorth,dailyPassiveSummary,maxCreditLimit,careerTitle,ownsResidentialProperty} from './career.mjs';
 import {wuseTourStart,wuseMapReference,wuseSignals} from './wuseMap.mjs';
+import {planCarExit,planCarEnter,sampleCarTransition} from './carTransition.mjs';
 import {buildCity} from './cityWorld.mjs';
 
 const $=id=>document.getElementById(id), clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
@@ -94,7 +95,7 @@ let waypoint=places[liveRide?(liveRide.stage==='pickup'?liveRide.from:liveRide.t
 const actor={...car,character:career.character,parkX:car.x,parkZ:car.z,parkYaw:car.yaw,vehicle:career.survival.carMode};
 if(ledgerView){actor.x=-578.1;actor.z=-42.3;actor.parkYaw=actor.yaw=-1.79;}
 let layer='',notice='',noticeT=0,hitCooldown=0,uiAge=0,saveAge=0,viewReady=false,shake=0;
-let stopHold=0,nextDispatch=elapsed+.2,crash=null;
+let stopHold=0,nextDispatch=elapsed+.2,crash=null,carMove=null,carPose=null;
 const zones=new Map();
 const tripNow=()=>career.survival.ride.trip;
 const tripPlace=t=>places[t?.stage===RidePhase.AWAITING_PICKUP?t.from:t?.to];
@@ -117,7 +118,7 @@ function continueNYSC(){
 let skipCitySave=false;
 function parkSave(){
   if(skipCitySave)return;
-  const car=crash?safeSpawn(crash.hospital):mode==='drive'?{x:actor.x,z:actor.z,yaw:actor.yaw}:{x:actor.parkX,z:actor.parkZ,yaw:actor.parkYaw};
+  const car=crash?safeSpawn(crash.hospital):carMove?{x:actor.parkX,z:actor.parkZ,yaw:actor.parkYaw}:mode==='drive'?{x:actor.x,z:actor.z,yaw:actor.yaw}:{x:actor.parkX,z:actor.parkZ,yaw:actor.parkYaw};
   try{saveStore.setItem(cityKey,JSON.stringify({career,car,destination:waypoint?.id??null,elapsed}));}catch{}
 }
 function notify(s,t=3.8){notice=s;noticeT=t; $('notification').textContent=s;$('notification').hidden=!s;}
@@ -719,7 +720,7 @@ function showPause(){
     capable
       ?makeTile('M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm5 16h.01','Tilt Steer',allowTilt?'Active':'Off',allowTilt,async()=>{await toggleTilt();showPause();})
       :makeTile('M5 13l2-5h10l2 5m-15 0v4h2v-2h12v2h2v-4M7.5 14h.01M16.5 14h.01','Reset Car','Back to road',mode==='walk',()=>{
-          const hadTask=Boolean(courtyardTask);courtyardTask=null;actor.x=actor.parkX;actor.z=actor.parkZ;actor.yaw=actor.parkYaw;actor.vel=0;mode='drive';walkSite=null;closeSheet();viewReady=false;
+          const hadTask=Boolean(courtyardTask);courtyardTask=null;carMove=null;carPose=null;actor.x=actor.parkX;actor.z=actor.parkZ;actor.yaw=actor.parkYaw;actor.vel=0;mode='drive';walkSite=null;closeSheet();viewReady=false;
           notify(hadTask?'Returned to car · Courtyard task cancelled.':'Returned to the last parked position.');
         }),
     makeTile('M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3zm0 9v9m0-9l8-4.5M12 12L4 7.5','Graphics',gfxQuality.toUpperCase()+(isEco()?' · Eco':''),!isEco(),()=>{cycleQuality();showPause();}),
@@ -750,7 +751,7 @@ function showPause(){
   group.append(row('Journal & Standing',standing(career),showJournal));
   if(!freePlay)group.append(row('Bank & Property Deeds',ngn((career.bank??0))+' saved · Properties & Loans',()=>showPortfolio()));
   if(!freePlay)group.append(row('Account & Cloud Sync',st.user?st.accountHandle+' · Rev #'+st.revision:'Sign in via XAMPP or Cloud',showAccountSync));
-  if(capable&&(!firstWeek||career.survival.housed))group.append(row('Return to Parked Car','Reset driver cleanly onto last road bay',()=>{const hadTask=Boolean(courtyardTask);courtyardTask=null;actor.x=actor.parkX;actor.z=actor.parkZ;actor.yaw=actor.parkYaw;actor.vel=0;mode='drive';walkSite=null;closeSheet();viewReady=false;notify(hadTask?'Returned to car · Courtyard task cancelled.':'Returned to the last parked position.');}));
+  if(capable&&(!firstWeek||career.survival.housed))group.append(row('Return to Parked Car','Reset driver cleanly onto last road bay',()=>{const hadTask=Boolean(courtyardTask);courtyardTask=null;carMove=null;carPose=null;actor.x=actor.parkX;actor.z=actor.parkZ;actor.yaw=actor.parkYaw;actor.vel=0;mode='drive';walkSite=null;closeSheet();viewReady=false;notify(hadTask?'Returned to car · Courtyard task cancelled.':'Returned to the last parked position.');}));
   if(taxi)group.append(row('Restart Taxi Shift','Fresh Abuja cab shift & queue',()=>{try{saveStore.removeItem(cityKey);}catch{}window.removeEventListener('pagehide',flushExitSave);skipCitySave=true;location.reload();}));
   if(career.survival.job)group.append(row('Cancel Building Job','Abort active dispatch or trade contract',()=>handleSurvival(jobAction(career,null,'dropjob',elapsed))));
   if(firstWeek&&postingReady(career))group.append(row('Pin NYSC Posting','Mark Unity House reception',()=>{mark('office');closeSheet();notify('Report to reception at Unity House.');},true));
@@ -884,7 +885,7 @@ function hijackTaxi(){
  const cab=nearTaxi();if(!cab)return;
  const prior=Boolean(liveWork()||storyBusy());
  abandonLake(career);abandonAsokoro(career);abandonLugbe(career);
- cab.taken=true;mode='drive';walkSite=null;
+ cab.taken=true;mode='drive';walkSite=null;carMove=null;carPose=null;
  Object.assign(actor,{x:cab.x,z:cab.z,yaw:-cab.heading,vel:0,parkX:cab.x,parkZ:cab.z,parkYaw:-cab.heading});
  career.fuel=Math.max(career.fuel,37);viewReady=false;release();
  const result=takeStreetTaxi(career,actor,elapsed);
@@ -893,7 +894,7 @@ function hijackTaxi(){
 function beginCrash(result){
  abandonLake(career);abandonAsokoro(career);abandonLugbe(career);
  crash={age:0,hospital:result.id==='hospitalized',exploded:result.exploded,text:result.text};
- actor.vel=0;waypoint=null;stopHold=0;rebuildRoute();release();parkSave();sfx.playSfx('crash');notify(crash.exploded?'Vehicle destroyed!': 'Driver down!',5);
+ carMove=null;carPose=null;actor.vel=0;waypoint=null;stopHold=0;rebuildRoute();release();parkSave();sfx.playSfx('crash');notify(crash.exploded?'Vehicle destroyed!': 'Driver down!',5);
 }
 function advanceCrash(dt){
  crash.age+=dt;
@@ -911,6 +912,7 @@ function blockedWalk(wx,wz){
   return world.traffic.some(v=>!v.taken&&Math.hypot(v.x-wx,v.z-wz)<1.65);
 }
 function helpAction(){
+  if(carMove)return {id:carMove.kind,label:carMove.kind==='exit'?'Stepping out…':'Entering car…',ok:false};
   const taskSites=!freePlay?availableTaskSites(career):null;
   if(mode==='drive'){
     const trip=tripNow(),zone=taxiZone();
@@ -943,19 +945,18 @@ function helpAction(){
   return {id:'car',label:d<=3.6?'Enter car':courtyardTask?'Pick up crates & return to bay':walkSite?'Walk to entrance or car ('+Math.round(d)+'m)':'Return to car ('+Math.round(d)+'m · Shift sprint)',ok:d<=3.6};
 }
 function interact(){
-  if(!enabled())return;const a=helpAction();if(!a.ok)return;
+  if(!enabled()||carMove)return;const a=helpAction();if(!a.ok)return;
   if(a.id==='takeTaxi'){hijackTaxi();return;}
   if(a.id==='ride'){const cur=tripNow();if(cur)handleSurvival(rideAt(career,a.p.id,elapsed,true));return;}
   if(a.id==='park'){
-    actor.parkX=actor.x;actor.parkZ=actor.z;actor.parkYaw=actor.yaw;actor.vel=0;walkSite=a.p;mode='walk';viewReady=false;
-    const task= !freePlay?siteActivity(career,a.p.id):null;
-    sfx.playSfx('park');notify(task?'Parked at '+a.p.name+'. Walk to the ! TASK sign to start: '+task.label+'.':'Parked at '+a.p.name+'. Walk to the lit entrance.');parkSave();rebuildRoute();return;
+    actor.parkX=actor.x;actor.parkZ=actor.z;actor.parkYaw=actor.yaw;actor.vel=0;walkSite=a.p;mode='walk';
+    carMove=planCarExit({parkX:actor.parkX,parkZ:actor.parkZ,parkYaw:actor.parkYaw,vehicleKind:actor.vehicle,isBlocked:blockedWalk,site:a.p});
+    carPose=sampleCarTransition(carMove);release();sfx.playSfx('park');hud();return;
   }
   if(a.id==='stepout'){
-    actor.parkX=actor.x;actor.parkZ=actor.z;actor.parkYaw=actor.yaw;actor.vel=0;walkSite=null;mode='walk';viewReady=false;
-    const bx=actor.parkX-Math.cos(actor.parkYaw)*1.55,bz=actor.parkZ-Math.sin(actor.parkYaw)*1.55;
-    if(!blockedWalk(bx,bz)){actor.x=bx;actor.z=bz;}
-    sfx.playSfx('park');notify(a.spot?'Stepped out near '+a.spot.name+'. Walk up to interact.':'On foot in Abuja — hold Shift to sprint, press E near your car to drive.',4.2);parkSave();rebuildRoute();return;
+    actor.parkX=actor.x;actor.parkZ=actor.z;actor.parkYaw=actor.yaw;actor.vel=0;walkSite=null;mode='walk';
+    carMove=planCarExit({parkX:actor.parkX,parkZ:actor.parkZ,parkYaw:actor.parkYaw,vehicleKind:actor.vehicle,isBlocked:blockedWalk,spot:a.spot??null});
+    carPose=sampleCarTransition(carMove);release();sfx.playSfx('park');hud();return;
   }
   if(a.id==='spot'){
     const res=streetSpotAction(career,a.spot);
@@ -963,15 +964,22 @@ function interact(){
     notify(res.text,5.2);parkSave();hud();return;
   }
   if(a.id==='talk'){sfx.playSfx('ui');meeting(a.p.id);return;}
-  const hadCourtyard=Boolean(courtyardTask);
-  courtyardTask=null;actor.x=actor.parkX;actor.z=actor.parkZ;actor.yaw=actor.parkYaw;actor.vel=0;mode='drive';walkSite=null;viewReady=false;release();sfx.playSfx('park');rebuildRoute();
-  if(hadCourtyard)notify('Returned to car · Courtyard task cancelled.',4);
+  carMove=planCarEnter({startX:actor.x,startZ:actor.z,startYaw:actor.yaw,parkX:actor.parkX,parkZ:actor.parkZ,parkYaw:actor.parkYaw,vehicleKind:actor.vehicle,hadCourtyard:Boolean(courtyardTask)});
+  carPose=sampleCarTransition(carMove);release();sfx.playSfx('ui');hud();
 }
 $('action').onclick=interact;
 const at=new T.Vector3(),aim=new T.Vector3(),tempA=new T.Vector3(),tempB=new T.Vector3();
 let camYaw=actor.yaw;
 function view(dt){
   if(!viewReady)camYaw=actor.yaw;
+  if(carMove&&carPose){
+    const yaw=actor.parkYaw,sin=Math.sin(yaw),cos=Math.cos(yaw),d=carMove.isBike?2.55:3.25,s=carMove.side*(carMove.isBike?1.15:1.65),h=carMove.isBike?1.52:1.72;
+    tempA.set(actor.parkX-sin*d+cos*s,h,actor.parkZ+cos*d+sin*s);
+    tempB.set(actor.parkX+(carPose.x-actor.parkX)*.45+sin*.8,1.02,actor.parkZ+(carPose.z-actor.parkZ)*.45-cos*.8);
+    if(!viewReady){at.copy(tempA);aim.copy(tempB);viewReady=true;}
+    else{at.lerp(tempA,1-Math.exp(-8*dt));aim.lerp(tempB,1-Math.exp(-9*dt));}
+    camera.position.copy(at);camera.fov=lens(camera.aspect,'walk',0);camera.updateProjectionMatrix();camera.lookAt(aim);return;
+  }
   const driving=mode==='drive',v=driving?actor.vel:0,ang=Math.atan2(Math.sin(actor.yaw-camYaw),Math.cos(actor.yaw-camYaw));
   if(driving)camYaw+=ang*(1-Math.exp(-(camMode==='cockpit'||camMode==='bonnet'?18:camMode==='chase'?8.5:5.5)*dt));
   const yaw=driving?camYaw:actor.parkYaw,sin=Math.sin(yaw),cos=Math.cos(yaw),rig=driving?cityDriveRig(v,ht,camMode):walkingRig(camera.aspect);
@@ -1090,6 +1098,16 @@ function hud(){
   }else $('contract').textContent=firstWeek&&career.survival.housed?'Next: report to Unity House for your posting':'';
   drawMap(mctx);
 }
+const stepSuspension=(dt,targetPitch=0,targetRoll=0)=>{
+  const spring=(pos,vel,target,k,damp)=>{
+    let p=Number.isFinite(pos)?pos:0,v=Number.isFinite(vel)?vel:0;
+    for(let r=dt;r>0;){const s=Math.min(.016,r);r-=s;const f=(target-p)*k-v*damp;v=clamp(v+f*s,-3.5,3.5);p=clamp(p+v*s,-.18,.18);}
+    return [p,v];
+  };
+  [actor.pitch,actor.pitchVel]=spring(actor.pitch??0,actor.pitchVel??0,targetPitch,72,11);
+  [actor.roll,actor.rollVel]=spring(actor.roll??0,actor.rollVel??0,targetRoll,78,11.5);
+  [actor.bounce,actor.bounceVel]=spring(actor.bounce??0,actor.bounceVel??0,0,115,12);
+};
 let frame=performance.now(),fpsAvgMs=16.7,fpsFrames=0,fpsWindow=performance.now(),fpsLive=60,lowStretch=0;
 const nearbyPool=[];
 function loop(now){
@@ -1114,7 +1132,28 @@ function loop(now){
     if(lakeAllowed){const end=tickLake(career,elapsed,dt)??tickAsokoro(career,elapsed)??tickLugbe(career,elapsed);if(end)lakeResult(end);}
     const expired=tickSurvival(career,elapsed);if(expired)handleSurvival(expired);
     if(noticeT<=0)$('notification').hidden=true;
-    if(mode==='drive'){
+    if(carMove){
+      carMove.age+=dt;carPose=sampleCarTransition(carMove);
+      actor.x=carPose.x;actor.z=carPose.z;actor.yaw=carPose.yaw;actor.walkSpeed=carPose.speed;
+      if(carPose.doorOpenTrigger&&!carMove.openedSfx){carMove.openedSfx=true;sfx.playSfx('doorOpen');}
+      if(carPose.weightTrigger&&!carMove.weightSfx){carMove.weightSfx=true;actor.bounceVel=(actor.bounceVel??0)+(carMove.kind==='enter'?-.30:.22);actor.rollVel=(actor.rollVel??0)+carMove.side*(carMove.kind==='enter'?-.18:.14);}
+      if(carPose.doorCloseTrigger&&!carMove.closedSfx){carMove.closedSfx=true;sfx.playSfx('doorClose');actor.rollVel=(actor.rollVel??0)+carMove.side*.08;}
+      stepSuspension(dt,0,0);
+      if(carPose.done){
+        const finished=carMove;carMove=null;carPose=null;actor.vel=0;actor.walkSpeed=0;
+        if(finished.kind==='exit'){
+          actor.x=finished.end.x;actor.z=finished.end.z;
+          if(finished.site){const task=!freePlay?siteActivity(career,finished.site.id):null;notify(task?'Parked at '+finished.site.name+'. Walk to the ! TASK sign to start: '+task.label+'.':'Parked at '+finished.site.name+'. Walk to the lit entrance.');}
+          else notify(finished.spot?'Stepped out near '+finished.spot.name+'. Walk up to interact.':'On foot in Abuja — hold Shift to sprint, press E near your car to drive.',4.2);
+          parkSave();rebuildRoute();hud();
+        }else{
+          courtyardTask=null;actor.x=actor.parkX;actor.z=actor.parkZ;actor.yaw=actor.parkYaw;mode='drive';walkSite=null;
+          if(camMode==='cockpit'||camMode==='bonnet')viewReady=false;
+          release();parkSave();rebuildRoute();hud();
+          if(finished.hadCourtyard)notify('Returned to car · Courtyard task cancelled.',4);
+        }
+      }
+    }else if(mode==='drive'){
       nearbyPool.length=0;for(const v of world.traffic)if(!v.taken&&Math.abs(v.x-actor.x)<11&&Math.abs(v.z-actor.z)<11)nearbyPool.push(v);
       const stopZone=taxiZone();
       ctl.stopHold=Boolean(stopZone&&Math.hypot(actor.x-stopZone.x,actor.z-stopZone.z)<=stopZone.radius);
@@ -1126,14 +1165,7 @@ function loop(now){
       const accel=dt>0?(actor.vel-oldVel)/dt:0;
       const targetPitch=clamp(-accel*.003,-.048,.048);
       const targetRoll=clamp(-ctl.turn*Math.min(1,Math.abs(actor.vel)/15)*.058-(actor.slip??0)*.012,-.075,.075);
-      const spring=(pos,vel,target,k,damp)=>{
-        let p=Number.isFinite(pos)?pos:0,v=Number.isFinite(vel)?vel:0;
-        for(let r=dt;r>0;){const s=Math.min(.016,r);r-=s;const f=(target-p)*k-v*damp;v=clamp(v+f*s,-3.5,3.5);p=clamp(p+v*s,-.18,.18);}
-        return [p,v];
-      };
-      [actor.pitch,actor.pitchVel]=spring(actor.pitch??0,actor.pitchVel??0,targetPitch,72,11);
-      [actor.roll,actor.rollVel]=spring(actor.roll??0,actor.rollVel??0,targetRoll,78,11.5);
-      [actor.bounce,actor.bounceVel]=spring(actor.bounce??0,actor.bounceVel??0,0,115,12);
+      stepSuspension(dt,targetPitch,targetRoll);
       actor.drift=Math.abs(actor.slip??0);
       if(!crash){
        const damage=roughDrivingDamage(career,dt,actor.vel,ctl.turn);
@@ -1208,7 +1240,7 @@ function loop(now){
     actor.vehicle=career.survival.carMode;const ride=career.survival.ride.trip;
     const hp=career.survival.carMode==='seyi'?career.survival.ride.health:career.survival.vehicleHealth;
     const taxiHail=career.survival.carMode==='taxi'&&career.survival.ride.enabled&&!ride;
-    world.update(active?dt:0,elapsed,actor,mode,layer==='talk'?walkSite?.id:null,target,active?ctl:{turn:0,straight:0},{zone,pickup:ride?.stage==='pickup'?places[ride.from]:null,passengerName:ride?.name??'Nafisa',board:stopHold/STOP_HOLD,path:ride?.stage==='drop'?route?.points:null,crash,headlights:beamsOn,taskSites:!freePlay?availableTaskSites(career):null,courtyard:courtyardTask,camMode:mode==='drive'?camMode:'chase',carHealth:hp,minute:minuteForSky,night:sky.night,honked:honkPulse>.01,walkSite:walkSite?.id??null,taxiHail,lodScale:isEco()?.55:1,onTrafficAlert:()=>{if(trafficHornWait<=0){trafficHornWait=4.8;sfx.playSfx('horn');}}});
+    world.update(active?dt:0,elapsed,actor,mode,layer==='talk'?walkSite?.id:null,target,active&&!carMove?ctl:{turn:0,straight:0},{zone,pickup:ride?.stage==='pickup'?places[ride.from]:null,passengerName:ride?.name??'Nafisa',board:stopHold/STOP_HOLD,path:ride?.stage==='drop'?route?.points:null,crash,headlights:beamsOn,taskSites:!freePlay?availableTaskSites(career):null,courtyard:courtyardTask,camMode:mode==='drive'?camMode:'chase',carHealth:hp,minute:minuteForSky,night:sky.night,honked:honkPulse>.01,walkSite:walkSite?.id??null,taxiHail,lodScale:isEco()?.55:1,transition:carPose,onTrafficAlert:()=>{if(trafficHornWait<=0){trafficHornWait=4.8;sfx.playSfx('horn');}}});
     sfx.update(dt,{active,driving:mode==='drive',speed:actor.vel,walkSpeed:actor.walkSpeed??0,drift:actor.drift??0,throttle:ctl.up,braking:ctl.down||ctl.space,turn:ctl.turn,night:sky.night});
     if(!tour){
       S.fog.color.setHex(sky.fogColor);

@@ -149,12 +149,24 @@ export function sculptedVehicle(color, {player=false,taxi=false,stripe=0x1b5e43,
   box(roofCap,darkGrille,1.02,.015,.72,0,1.466,-.03);
   mesh(roofCap,cube,col,.046,.11,.19,0,1.48,.58).rotation.x=-.35;
   const paxDoor=new T.Group();paxDoor.position.set(.99,.68,.08);g.add(paxDoor);
-  if(player){
-    box(paxDoor,col,.03,.42,.82,0,.06,.42);
-    if(taxi)box(paxDoor,material(stripe),.034,.18,.80,0,.08,.42);
-    box(paxDoor,windowTint,.024,.30,.72,0,.44,.42);
-  }
+  box(paxDoor,col,.03,.42,.82,0,.06,.42);
+  if(taxi)box(paxDoor,material(stripe),.034,.18,.80,0,.08,.42);
+  box(paxDoor,chrome,.022,.024,.15,.016,.20,.68);
+  box(paxDoor,windowTint,.024,.30,.72,0,.44,.42);
   paxDoor.visible=false;
+  const driverDoor=new T.Group();driverDoor.position.set(-.99,.68,-.78);g.add(driverDoor);
+  box(driverDoor,col,.032,.43,.88,0,.05,.44);
+  if(taxi){
+    box(driverDoor,material(stripe),.036,.19,.86,-.003,.07,.44);
+    box(driverDoor,material(stripe),.036,.055,.86,-.003,.21,.44);
+  }
+  box(driverDoor,chrome,.022,.026,.16,-.018,.205,.68);
+  box(driverDoor,trim,.022,.024,.88,.006,.27,.44);
+  box(driverDoor,trim,.026,.34,.045,.04,.44,.85);
+  box(driverDoor,trim,.024,.03,.54,.08,.61,.58);
+  box(driverDoor,windowTint,.02,.31,.68,.06,.43,.48);
+  mesh(driverDoor,round,col,.09,.055,.08,-.05,.35,.10);
+  driverDoor.visible=false;
   for(const side of [-1,1]){
     const x=side*.832;
     box(g,trim,.022,.068,2.24,x,1.022,.01);
@@ -227,10 +239,13 @@ export function sculptedVehicle(color, {player=false,taxi=false,stripe=0x1b5e43,
     frontBumper.position.y=dmg>.3?-(dmg-.3)*.06:0;
     frontBumper.rotation.z=dmg>.3?(dmg-.3)*-.045:0;
   };
-  g.userData.setDoorOpen=(open=0)=>{
+  g.userData.setDoorOpen=(open=0,driverOpen=0)=>{
     const k=Math.max(0,Math.min(1,open));
-    paxDoor.visible=player&&k>.04;
-    paxDoor.rotation.y=-k*.62;
+    const kd=Math.max(0,Math.min(1,driverOpen));
+    paxDoor.visible=k>.04;
+    paxDoor.rotation.y=k*.62;
+    driverDoor.visible=kd>.03;
+    driverDoor.rotation.y=-kd*.82;
   };
   g.userData.setCabinVisible=(show=true,frame=false)=>{
     cabin.visible=true;

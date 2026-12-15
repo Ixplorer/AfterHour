@@ -3,6 +3,10 @@ import {streets,roadway} from './dist/cityMap.mjs';
 import {signalPhase,wuseTours} from './dist/wuseMap.mjs';
 import {makeStreetCar,routeFromNodes,updateStreetTraffic,carPosition,pavementBeat,vehicleTypes,gridSignals,timePace} from './dist/streetLife.mjs';
 import {trafficVehicle} from './dist/trafficModels.mjs';
+import {sculptedVehicle} from './dist/vehicle.mjs';
+import {courier} from './dist/courier.mjs';
+import {planCarExit,planCarEnter,sampleCarTransition} from './dist/carTransition.mjs';
+import {createAudioEngine} from './dist/audio.mjs';
 import {careerAction,newCareer,restoredCareer} from './dist/career.mjs';
 import {cityDriveRig} from './dist/view.mjs';
 
@@ -64,4 +68,47 @@ assert.equal(save.cash,startCash-900+2400);assert.equal(save.energy,82);assert.e
 assert.equal(careerAction(save,'plaza','loading_shift').id,'blocked');
 assert.equal(restoredCareer(JSON.parse(JSON.stringify(save))).loadingDay,save.day);
 assert(cityDriveRig(0,257).distance<cityDriveRig(0,600).distance*.76);
+// Character car enter/exit transition choreography, outward driver/pax doors, and seated limb kinematics.
+const exitState=planCarExit({parkX:10,parkZ:20,parkYaw:Math.PI/2,vehicleKind:'taxi'});
+assert.equal(exitState.side,-1);
+const exitMid=sampleCarTransition({...exitState,age:exitState.dur*.48});
+assert(exitMid.driverDoor>.9&&exitMid.paxDoor===0&&exitMid.gesture.duck>0&&exitMid.gesture.seat>0&&exitMid.gesture.seat<1);
+const exitDone=sampleCarTransition({...exitState,age:exitState.dur});
+assert.equal(exitDone.done,true);assert.equal(exitDone.driverDoor,0);assert.equal(exitDone.gesture.seat,0);
+assert(Math.hypot(exitDone.x-10,exitDone.z-20)>1.2);
+const wallBlockedExit=planCarExit({parkX:0,parkZ:0,parkYaw:0,vehicleKind:'taxi',isBlocked:(x)=>x<0});
+assert.equal(wallBlockedExit.side,1);
+const wallMid=sampleCarTransition({...wallBlockedExit,age:wallBlockedExit.dur*.5});
+assert(wallMid.paxDoor>.9&&wallMid.driverDoor===0);
+const enterState=planCarEnter({startX:12,startZ:18,startYaw:0,parkX:10,parkZ:20,parkYaw:Math.PI/2,vehicleKind:'taxi',hadCourtyard:true});
+const enterMid=sampleCarTransition({...enterState,age:enterState.dur*.52});
+assert(enterMid.driverDoor>.9&&enterMid.gesture.seat>0&&enterMid.gesture.duck>0);
+const enterDone=sampleCarTransition({...enterState,age:enterState.dur});
+assert.equal(enterDone.done,true);assert.equal(enterDone.driverDoor,0);assert.equal(enterDone.gesture.seat,1);
+assert.equal(enterState.hadCourtyard,true);
+const bikeExit=planCarExit({parkX:0,parkZ:0,parkYaw:0,vehicleKind:'bike'});
+assert.equal(sampleCarTransition({...bikeExit,age:bikeExit.dur*.4}).driverDoor,0);
+const hadDoc=Boolean(globalThis.document);
+if(!hadDoc){
+  const noop=()=>{};
+  globalThis.document={createElement:()=>({width:64,height:64,style:{},getContext:()=>({fillRect:noop,fillText:noop,strokeRect:noop,clearRect:noop,save:noop,restore:noop,beginPath:noop,moveTo:noop,lineTo:noop,closePath:noop,fill:noop,stroke:noop,createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),putImageData:noop})})};
+}
+const taxiModel=sculptedVehicle(0x165b41,{player:true,taxi:true});
+taxiModel.userData.setDoorOpen(.85,.9);
+const openDoors=taxiModel.children.filter(c=>c.visible&&Math.abs(c.rotation.y)>.4);
+assert(openDoors.length>=2&&openDoors.some(c=>c.rotation.y>0)&&openDoors.some(c=>c.rotation.y<0));
+taxiModel.userData.setDoorOpen(0,0);
+assert.equal(taxiModel.children.filter(c=>Math.abs(c.rotation.y)>.4&&c.visible).length,0);
+const prado=trafficVehicle('prado',0x374348);
+prado.userData.setDoorOpen?.(0,.8);
+assert(prado.children.some(c=>c.visible&&c.rotation.y<-.4));
+const leadAmina=courier('amina');
+leadAmina.walk(.02,0,{seat:1,duck:0,door:0,side:-1});
+const leftHip=leadAmina.g.getObjectByName('left-hip'),leftKnee=leadAmina.g.getObjectByName('left-knee');
+assert(leftHip.rotation.x>1.1&&leftKnee.rotation.x<-.5);
+leadAmina.walk(.02,0);
+assert.equal(leftHip.rotation.z,0);
+const sfxSafe=createAudioEngine();
+assert.doesNotThrow(()=>{sfxSafe.playSfx('doorOpen');sfxSafe.playSfx('doorClose');});
+if(!hadDoc)delete globalThis.document;
 console.log('Six traffic types, signal queues, fleet routes, shop behaviors, activity rewards and compact camera passed.');
